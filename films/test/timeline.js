@@ -1,81 +1,176 @@
 window.TL = {
-  dur: 120,
-  scenes: [[0,14],[14,32],[32,58],[58,80],[80,94.7],[94.7,101],[101,120]],
+  // 1. Durasi Total Video (dalam detik)
+  dur: 30,
+
+  // 2. Tema Visual Global (opsi: 'default', 'horror', 'history', 'fantasy', 'comedy', 'scifi')
+  theme: 'history',
+
+  // 3. Kamera Keyframe Global (Opsional: [t, x, y, zoom, ease])
+  // ease: 0 = linear, 1 = smooth (smoothstep), 2 = ease-out
+  cam: [
+    [0, 960, 540, 1.0, 0],
+    [15, 1100, 540, 1.2, 1],
+    [30, 960, 540, 1.0, 0]
+  ],
+
+  // 4. Daftar Karakter Global (Cast)
+  // Tempat mendefinisikan tampilan dasar karakter agar tidak perlu ditulis ulang di tiap scene
+  cast: [
+    {
+      id: 'pahlawan',
+      who: 'PAHLAWAN',
+      robe: '#c8321f',     // Warna baju utama (VERM, ULTRA, ROSE, VERD, AZURE, dll.)
+      rd: '#8f2214',       // Warna bayangan baju
+      hair: '#5a3a1c',     // Warna rambut
+      beard: null,         // Warna janggut (misal: '#ffffff' atau null)
+      cape: '#22379a',     // Warna jubah belakang (atau null)
+      helm: false,         // Helm ksatria (true / false)
+      hat: null,           // Topi khusus (misal: 'merlin' atau null)
+      crown: false,        // Mahkota emas (true / false)
+      weapon: { len: 110, ang: 0 }, // Senjata pedang (len: panjang, ang: sudut rotasi)
+      staff: false,        // Tongkat penyihir (true / false)
+      bundle: false        // Buntalan tas (true / false)
+    },
+    {
+      id: 'penasihat',
+      who: 'PENASIHAT',
+      robe: '#4f86c6',
+      rd: '#2f5c97',
+      hair: '#cfd0e6',
+      beard: '#cfd0e6',
+      hat: 'merlin',
+      staff: true
+    }
+  ],
+
+  // 5. Daftar Adegan (Scenes)
+  scenes: [
+    {
+      // Waktu adegan berjalan [t_mulai, t_selesai]
+      t: [0, 15],
+
+      // Judul / Banner Utama & Subtitle Adegan (Opsional)
+      title: "BABAK PERTAMA",
+      subtitle: "Perjalanan Dimulai",
+
+      // Override Tema & Lingkungan Per Adegan (Opsional)
+      theme: 'history',
+      night: false,        // Mode malam (true / false)
+      fx: 'dust',          // Efek visual adegan ('fog', 'snow', 'stars', 'dust', 'none')
+      cloud: '#8e8fb0',    // Warna awan
+
+      // Elemen Matahari / Bulan (Opsional)
+      sun: true,
+      sunX: 1520,
+      sunY: 220,
+      sunR: 84,
+
+      // Warna Lapisan Latar Belakang & Tanah (Opsional)
+      hill1: '#8e8fb0',
+      hill2: '#3f8f7a',
+      ground: '#6b4423',
+      groundRim: '#472a14',
+      groundY: 800,
+
+      // Posisi Kamera Spesifik Adegan (Jika `cam` global tidak dipakai)
+      cam: [960, 540, 1.0],
+
+      // Aktor yang muncul di adegan ini
+      actors: [
+        {
+          id: 'pahlawan',
+          pos: [400, 805],  // Posisi awal [X, Y]
+          to: [850, 805],   // Posisi akhir gerakan jalan [X, Y] (Opsional)
+          t0: 2,            // Waktu mulai berjalan
+          t1: 10,           // Waktu selesai berjalan
+          dir: 1,           // Arah hadap (1 = kanan, -1 = kiri)
+          h: 300,           // Tinggi karakter (default: 300)
+          kneel: 0          // Pose berlutut (0 = berdiri, 1 = berlutut penuh)
+        },
+        {
+          id: 'penasihat',
+          pos: [1400, 800],
+          dir: -1,
+          aF: 1.5           // Elevasi/posisi tangan depan
+        }
+      ]
+    },
+
+    {
+      t: [15, 30],
+      theme: 'horror',
+      night: true,
+      fx: 'fog',
+      cam: [1060, 540, 1.15],
+      actors: [
+        {
+          id: 'pahlawan',
+          pos: [850, 805],
+          dir: 1,
+          weapon: { len: 120, ang: 0.5 }
+        },
+        {
+          id: 'penasihat',
+          pos: [1200, 800],
+          dir: -1,
+          aF: 2.2
+        }
+      ]
+    }
+  ],
+
+  // 6. Narasi dan Dialog Karakter
+  // Karakter yang `who`-nya aktif pada detik `t` otomatis menggerakkan mulut & muncul di subtitle scroll
   lines: [
-    {id:'n01',who:'NARRATOR',voice:'bm_george',speed:0.93,t:1.6,max:9.7,text:"Britain, the fifth century. The legions of Rome have gone, and the island is sinking into darkness."},
-    {id:'n02',who:'NARRATOR',voice:'bm_george',speed:0.93,t:9.9,max:13.9,text:"From that darkness, legend says, one king would rise."},
-    {id:'n03',who:'NARRATOR',voice:'bm_george',speed:0.93,t:14.6,max:20.2,text:"King Uther lay dying, and he left no heir that the people knew."},
-    {id:'n04',who:'NARRATOR',voice:'bm_george',speed:0.93,t:20.6,max:26.8,text:"But the wizard Merlin had hidden a child, far from every blade and every rival."},
-    {id:'d01',who:'MERLIN',voice:'bm_lewis',speed:0.92,t:27.2,max:31.0,text:"Grow strong, little one. Britain will need you."},
-    {id:'n05',who:'NARRATOR',voice:'bm_george',speed:0.93,t:33.0,max:38.4,text:"Years passed. The land had no king, and every lord wanted the crown."},
-    {id:'n06',who:'NARRATOR',voice:'bm_george',speed:0.93,t:38.7,max:44.6,text:"Then, on a winter morning in London, a sword appeared, buried in a stone."},
-    {id:'d02',who:'KAY',voice:'am_adam',speed:0.98,t:45.0,max:49.2,text:"Arthur! I left my sword behind. Find me another!"},
-    {id:'d03',who:'ARTHUR',voice:'am_michael',speed:0.98,t:49.5,max:53.7,text:"There is one in the churchyard. I will borrow it."},
-    {id:'d04',who:'ECTOR',voice:'bm_lewis',speed:0.9,t:54.0,max:57.9,text:"Put it back, my son. Now draw it once more."},
-    {id:'n07',who:'NARRATOR',voice:'bm_george',speed:0.93,t:58.6,max:66.4,text:"Lords and knights tried and failed. Only Arthur drew it free, as if it were meant for his hand."},
-    {id:'d05',who:'MERLIN',voice:'bm_lewis',speed:0.92,t:67.0,max:70.4,text:"Behold! The rightful king of all Britain."},
-    {id:'n08',who:'NARRATOR',voice:'bm_george',speed:0.93,t:70.9,max:75.6,text:"The people knelt, and the rise of a king began."},
-    {id:'n09',who:'NARRATOR',voice:'bm_george',speed:0.93,t:80.0,max:88.2,text:"But a crown must be defended. Saxon armies pressed in from the sea, and Arthur's first sword shattered in battle."},
-    {id:'d06',who:'LADY',voice:'bf_emma',speed:0.92,t:88.7,max:91.7,text:"Take Excalibur, Arthur. Use it with honour."},
-    {id:'d07',who:'ARTHUR',voice:'am_michael',speed:0.98,t:92.0,max:94.5,text:"I swear it, on my life."},
-    {id:'n10',who:'NARRATOR',voice:'bm_george',speed:0.93,t:94.9,max:100.6,text:"At Badon Hill he broke the invaders' power, and peace returned."},
-    {id:'n11',who:'NARRATOR',voice:'bm_george',speed:0.93,t:101.2,max:107.8,text:"In Camelot, Arthur gathered his knights at a Round Table, where no man sat above another."},
-    {id:'d08',who:'LANCELOT',voice:'am_adam',speed:0.98,t:108.1,max:111.9,text:"At this table, my king, every knight is equal."},
-    {id:'d09',who:'ARTHUR',voice:'am_michael',speed:0.98,t:112.2,max:115.3,text:"Then let it be the heart of Camelot."},
-    {id:'n12',who:'NARRATOR',voice:'bm_george',speed:0.9,t:115.7,max:119.4,text:"The once and future king."}
+    {
+      id: 'l1',
+      who: 'NARATOR',
+      voice: 'bm_george',
+      speed: 0.93,
+      t: 1.5,
+      max: 8.0,
+      text: "Pada zaman dahulu kala, sebuah keputusan besar harus diambil."
+    },
+    {
+      id: 'l2',
+      who: 'PAHLAWAN',
+      voice: 'am_adam',
+      speed: 0.98,
+      t: 8.5,
+      max: 13.0,
+      text: "Kita tidak bisa berdiam diri lagi di tempat ini."
+    },
+    {
+      id: 'l3',
+      who: 'PENASIHAT',
+      voice: 'bm_lewis',
+      speed: 0.92,
+      t: 16.0,
+      max: 22.0,
+      text: "Waspadalah, kegelapan di depan jauh lebih pekat dari yang kau bayangkan."
+    }
   ],
+
+  // 7. Efek Suara & SFX (ev)
+  // Tipe yang didukung: whoosh, bed, bell, toll, steps, stone, unsheathe, strain, swell, horn, cloth, battle, clash, shatter, water, splash, cheer, hall, goblet
   ev: [
-    {t:0.4,type:'whoosh',dur:3.2,g:0.8},
-    {t:1.2,type:'bed',kind:'wind',t1:14.0,g:0.5},
-    {t:5.0,type:'bell',f:293.7,g:0.6},{t:5.9,type:'bell',f:440,g:0.45},{t:6.8,type:'bell',f:587.3,g:0.4},{t:7.7,type:'bell',f:733,g:0.35},
-    {t:9.9,type:'whoosh',dur:2.6,g:0.6},
-    {t:14.0,type:'whoosh',dur:1.6,g:0.7},
-    {t:15.0,type:'bed',kind:'fire',t1:27.5,g:0.55},
-    {t:19.4,type:'toll',f:98,g:0.9},{t:22.4,type:'toll',f:98,g:0.5},
-    {t:30.2,type:'steps',n:5,dt:0.55,g:0.7,surface:'stone'},
-    {t:31.0,type:'whoosh',dur:1.6,g:0.6},
-    {t:32.6,type:'bed',kind:'wind',t1:58.0,g:0.55},
-    {t:35.0,type:'bell',f:196,g:0.5},{t:41.0,type:'bell',f:196,g:0.4},
-    {t:49.6,type:'steps',n:5,dt:0.32,g:0.8,surface:'snow'},
-    {t:51.9,type:'stone',g:0.8},{t:52.3,type:'unsheathe',g:0.8},
-    {t:56.5,type:'steps',n:4,dt:0.45,g:0.6,surface:'snow'},{t:57.3,type:'stone',g:0.9},
-    {t:58.3,type:'whoosh',dur:1.4,g:0.6},
-    {t:58.8,type:'bed',kind:'crowd',t1:65.0,g:0.5},
-    {t:60.4,type:'strain',g:0.7},{t:62.0,type:'strain',g:0.7},{t:63.6,type:'strain',g:0.7},
-    {t:64.7,type:'steps',n:4,dt:0.4,g:0.6,surface:'snow'},
-    {t:65.0,type:'unsheathe',g:1.0},{t:65.15,type:'bell',f:587.3,g:0.9},{t:65.3,type:'bell',f:880,g:0.7},{t:65.5,type:'bell',f:1174.7,g:0.6},
-    {t:65.3,type:'swell',dur:3.5,g:0.7},
-    {t:66.0,type:'bed',kind:'crowd',t1:72.5,g:0.45},
-    {t:71.0,type:'cloth',g:0.7},{t:71.8,type:'horn',f:293.7,dur:2.8,g:0.7},
-    {t:79.3,type:'whoosh',dur:1.2,g:0.6},
-    {t:80.0,type:'horn',f:146.8,dur:2.0,g:0.8},
-    {t:80.4,type:'bed',kind:'battle',t1:88.3,g:0.6},
-    {t:81.4,type:'clash',g:0.8},{t:82.3,type:'clash',g:0.7},{t:83.1,type:'clash',g:0.9},{t:84.0,type:'clash',g:0.7},{t:84.9,type:'clash',g:0.8},{t:85.6,type:'clash',g:0.9},
-    {t:86.7,type:'shatter',g:1.0},
-    {t:88.0,type:'bed',kind:'water',t1:95.0,g:0.5},
-    {t:88.2,type:'splash',g:0.8},{t:88.9,type:'bell',f:880,g:0.6},{t:89.6,type:'bell',f:1174.7,g:0.5},
-    {t:92.8,type:'unsheathe',g:0.7},{t:93.2,type:'splash',g:0.5},
-    {t:95.0,type:'whoosh',dur:1.4,g:0.6},
-    {t:95.4,type:'bed',kind:'wind',t1:101.0,g:0.4},
-    {t:96.2,type:'horn',f:220,dur:3.0,g:0.8},
-    {t:97.0,type:'bell',f:587.3,g:0.6},{t:97.8,type:'bell',f:880,g:0.6},{t:98.6,type:'bell',f:1174.7,g:0.6},
-    {t:98.4,type:'bed',kind:'cheer',t1:101.2,g:0.5},
-    {t:100.8,type:'whoosh',dur:1.2,g:0.5},
-    {t:101.2,type:'bed',kind:'hall',t1:119.5,g:0.35},
-    {t:104.6,type:'stone',g:0.7},
-    {t:105.4,type:'cloth',g:0.5},{t:110.8,type:'goblet',g:0.5},
-    {t:113.2,type:'bell',f:293.7,g:0.9},{t:113.6,type:'bell',f:440,g:0.8},{t:114.0,type:'bell',f:587.3,g:0.8},{t:114.6,type:'bell',f:880,g:0.7},
-    {t:113.4,type:'swell',dur:4.5,g:0.8},
-    {t:116.0,type:'bell',f:293.7,g:0.7},{t:116.4,type:'bell',f:739.99,g:0.5}
+    { t: 0.5, type: 'whoosh', dur: 2.0, g: 0.6 },
+    { t: 1.0, type: 'bed', kind: 'wind', t1: 14.5, g: 0.4 },
+    { t: 2.5, type: 'steps', n: 6, dt: 0.5, g: 0.7, surface: 'stone' },
+    { t: 15.0, type: 'bed', kind: 'fire', t1: 29.0, g: 0.5 },
+    { t: 16.2, type: 'unsheathe', g: 0.8 }
   ],
+
+  // 8. Segmen Musik Latar (music)
+  // mode: 'dorian', 'aeolian', 'mixolydian', 'ionian'
+  // kind: 'awe', 'lament', 'folk', 'rise', 'battle', 'dawn', 'camelot'
   music: [
-    {t0:0,t1:14,mode:'dorian',root:50,kind:'awe'},
-    {t0:14,t1:32,mode:'aeolian',root:50,kind:'lament'},
-    {t0:32,t1:58,mode:'mixolydian',root:50,kind:'folk'},
-    {t0:58,t1:80,mode:'dorian',root:50,kind:'rise'},
-    {t0:80,t1:94.7,mode:'aeolian',root:50,kind:'battle'},
-    {t0:94.7,t1:101,mode:'mixolydian',root:50,kind:'dawn'},
-    {t0:101,t1:120,mode:'ionian',root:50,kind:'camelot'}
+    { t0: 0, t1: 15, mode: 'dorian', root: 50, kind: 'rise' },
+    { t0: 15, t1: 30, mode: 'aeolian', root: 50, kind: 'lament' }
   ],
-  silences: [[18.9,20.2],[64.3,65.0],[89.9,90.6]]
+
+  // 9. Jeda Hening Musik (silences)
+  silences: [
+    [14.0, 15.0]
+  ]
 };
