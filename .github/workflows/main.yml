@@ -2,6 +2,12 @@ name: Lemo Opuscar Video Render
 
 on:
   workflow_dispatch:
+    inputs:
+      project_path:
+        description: "Folder proyek di dalam films/"
+        required: false
+        default: "films/test"
+        type: string
 
 permissions:
   contents: read
@@ -15,15 +21,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate project
+        env:
+          PROJECT_PATH: ${{ inputs.project_path }}
+        run: |
+          if [[ ! "$PROJECT_PATH" =~ ^films/[A-Za-z0-9_-]+$ ]]; then
+            echo "Invalid project path"
+            exit 1
+          fi
+
+          if [ ! -d "$PROJECT_PATH" ]; then
+            echo "Project folder not found: $PROJECT_PATH"
+            exit 1
+          fi
+
+          echo "PROJECT_PATH=$PROJECT_PATH" >> "$GITHUB_ENV"
+
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
       - name: Install Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install FFmpeg 7+
         run: |
@@ -31,10 +53,13 @@ jobs:
           sudo apt-get install -y xz-utils curl
           mkdir -p "$HOME/ffmpeg"
           cd "$HOME/ffmpeg"
+
           curl -L \
             https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
             -o ffmpeg.tar.xz
+
           tar -xf ffmpeg.tar.xz
+
           FFMPEG_BIN=$(find "$HOME/ffmpeg" -type f -name ffmpeg | head -1)
           echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
 
@@ -56,20 +81,21 @@ jobs:
 
       - name: Prepare output folder
         run: |
-          mkdir -p films/test/out
+          mkdir -p "$GITHUB_WORKSPACE/$PROJECT_PATH/out"
 
-      - name: Render animation
+      - name: Render Lemo project
         run: |
           cd lemo-opuscar
+
           node core/render/video.mjs \
-            "$GITHUB_WORKSPACE/films/test" \
+            "$GITHUB_WORKSPACE/$PROJECT_PATH" \
             --fps 24 \
             --workers 2 \
-            --out "$GITHUB_WORKSPACE/films/test/out/video.mp4"
+            --out "$GITHUB_WORKSPACE/$PROJECT_PATH/out/video.mp4"
 
       - name: Upload rendered video
         uses: actions/upload-artifact@v4
         with:
-          name: lemo-test-video
-          path: films/test/out/video.mp4
+          name: lemo-video
+          path: ${{ inputs.project_path }}/out/video.mp4
           if-no-files-found: error
