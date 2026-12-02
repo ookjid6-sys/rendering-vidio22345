@@ -74,28 +74,49 @@ jobs:
             https://github.com/lemomo-ai/lemo-opuscar.git \
             lemo-opuscar
 
-      - name: Install Lemo dependencies
+      - name: Install Lemo audio and render dependencies
         run: |
           cd lemo-opuscar
-          sh plugin/skills/lemo-opuscar/scripts/setup.sh deps
+          sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice music
 
       - name: Prepare output folder
         run: |
           mkdir -p "$GITHUB_WORKSPACE/$PROJECT_PATH/out"
 
-      - name: Render Lemo project
+      - name: Build Lemo project
+        env:
+          LIB: ${{ github.workspace }}/lemo-opuscar
+          LEMO_ANGLE: swiftshader
         run: |
-          cd lemo-opuscar
+          if [ -f "$PROJECT_PATH/build.sh" ]; then
+            echo "Audio-enabled Lemo build detected"
 
-          node core/render/video.mjs \
-            "$GITHUB_WORKSPACE/$PROJECT_PATH" \
-            --fps 24 \
-            --workers 2 \
-            --out "$GITHUB_WORKSPACE/$PROJECT_PATH/out/video.mp4"
+            sh "$PROJECT_PATH/build.sh"
+
+          else
+            echo "No build.sh found. Running video-only fallback."
+
+            cd lemo-opuscar
+
+            node core/render/video.mjs \
+              "$GITHUB_WORKSPACE/$PROJECT_PATH" \
+              --fps 24 \
+              --workers 2 \
+              --out "$GITHUB_WORKSPACE/$PROJECT_PATH/out/video.mp4"
+          fi
+
+      - name: Verify rendered output
+        run: |
+          if ! find "$PROJECT_PATH/out" -maxdepth 1 -type f -name '*.mp4' | grep -q .; then
+            echo "No MP4 output found"
+            exit 1
+          fi
+
+          ls -lh "$PROJECT_PATH/out"/*.mp4
 
       - name: Upload rendered video
         uses: actions/upload-artifact@v4
         with:
           name: lemo-video
-          path: ${{ inputs.project_path }}/out/video.mp4
+          path: ${{ inputs.project_path }}/out/*.mp4
           if-no-files-found: error
