@@ -47,26 +47,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg 7+
+      - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y xz-utils curl
-          mkdir -p "$HOME/ffmpeg"
-          cd "$HOME/ffmpeg"
-
-          curl -L \
-            https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
-            -o ffmpeg.tar.xz
-
-          tar -xf ffmpeg.tar.xz
-
-          FFMPEG_BIN=$(find "$HOME/ffmpeg" -type f -name ffmpeg | head -1)
-          echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
-
-      - name: Verify FFmpeg
-        run: |
+          sudo apt-get install -y ffmpeg curl xz-utils
           ffmpeg -version
-          ffmpeg -version | head -1 | grep -E 'version [7-9]\.'
 
       - name: Download Lemo Opuscar
         run: |
@@ -74,49 +59,31 @@ jobs:
             https://github.com/lemomo-ai/lemo-opuscar.git \
             lemo-opuscar
 
-      - name: Install Lemo audio and render dependencies
+      - name: Install Lemo dependencies
         run: |
           cd lemo-opuscar
           sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice music
-
-      - name: Prepare output folder
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/$PROJECT_PATH/out"
 
       - name: Build Lemo project
         env:
           LIB: ${{ github.workspace }}/lemo-opuscar
           LEMO_ANGLE: swiftshader
         run: |
-          if [ -f "$PROJECT_PATH/build.sh" ]; then
-            echo "Audio-enabled Lemo build detected"
+          chmod +x "$PROJECT_PATH/build.sh"
+          sh "$PROJECT_PATH/build.sh"
 
-            sh "$PROJECT_PATH/build.sh"
-
-          else
-            echo "No build.sh found. Running video-only fallback."
-
-            cd lemo-opuscar
-
-            node core/render/video.mjs \
-              "$GITHUB_WORKSPACE/$PROJECT_PATH" \
-              --fps 24 \
-              --workers 2 \
-              --out "$GITHUB_WORKSPACE/$PROJECT_PATH/out/video.mp4"
-          fi
-
-      - name: Verify rendered output
+      - name: Verify final video
         run: |
-          if ! find "$PROJECT_PATH/out" -maxdepth 1 -type f -name '*.mp4' | grep -q .; then
-            echo "No MP4 output found"
+          if [ ! -s "$PROJECT_PATH/out/final.mp4" ]; then
+            echo "ERROR: final.mp4 missing or empty"
             exit 1
           fi
 
-          ls -lh "$PROJECT_PATH/out"/*.mp4
+          ls -lh "$PROJECT_PATH/out/final.mp4"
 
       - name: Upload rendered video
         uses: actions/upload-artifact@v4
         with:
           name: lemo-video
-          path: ${{ inputs.project_path }}/out/*.mp4
+          path: ${{ inputs.project_path }}/out/final.mp4
           if-no-files-found: error
