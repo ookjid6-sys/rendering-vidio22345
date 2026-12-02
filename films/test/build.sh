@@ -16,3 +16,4 @@ node core/render/video.mjs "$HERE" --fps 30 --out "$HERE/out/video.mp4"
 "$PY" "$HERE/tools.py" mix "$HERE"
 sh core/render/mux.sh "$HERE/out/video.mp4" "$HERE/out/mix.wav" "$HERE/test.mp4" 30
 cp "$HERE/test.mp4" "$HERE/the-rise-of-king-arthur.mp4" 2>/dev/null || true
+mkdir -p "$HERE/out" && cp "$HERE/test.mp4" "$HERE/out/final.mp4"
