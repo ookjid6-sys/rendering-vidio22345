@@ -1,4 +1,4 @@
-name: Lemo Opuscar Cloud Setup
+name: Lemo Opuscar Video Render
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  setup:
+  render:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -35,9 +35,8 @@ jobs:
             https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
             -o ffmpeg.tar.xz
           tar -xf ffmpeg.tar.xz
-          FFMPEG_DIR=$(find . -maxdepth 2 -type f -name ffmpeg | head -1 | xargs dirname)
-          echo "$GITHUB_WORKSPACE/$FFMPEG_DIR" >> "$GITHUB_PATH"
-          echo "$HOME/ffmpeg/$FFMPEG_DIR" >> "$GITHUB_PATH"
+          FFMPEG_BIN=$(find "$HOME/ffmpeg" -type f -name ffmpeg | head -1)
+          echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
 
       - name: Verify FFmpeg
         run: |
@@ -50,14 +49,27 @@ jobs:
             https://github.com/lemomo-ai/lemo-opuscar.git \
             lemo-opuscar
 
-      - name: Install Lemo core dependencies
+      - name: Install Lemo dependencies
         run: |
           cd lemo-opuscar
           sh plugin/skills/lemo-opuscar/scripts/setup.sh deps
 
-      - name: Check environment
+      - name: Prepare output folder
         run: |
-          node --version
-          python --version
-          ffmpeg -version | head -1
-          echo "Lemo Opuscar setup completed"
+          mkdir -p films/test/out
+
+      - name: Render animation
+        run: |
+          cd lemo-opuscar
+          node core/render/video.mjs \
+            "$GITHUB_WORKSPACE/films/test" \
+            --fps 24 \
+            --workers 2 \
+            --out "$GITHUB_WORKSPACE/films/test/out/video.mp4"
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: lemo-test-video
+          path: films/test/out/video.mp4
+          if-no-files-found: error
