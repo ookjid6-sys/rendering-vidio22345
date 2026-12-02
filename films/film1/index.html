@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>film1 - Lemo Opuscar upload test</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #101418; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Lemo Opuscar renderer contract test: deterministic, frame = f(t).
+// No Date.now(), no Math.random(), no state carried between frames.
+
+const W = window.innerWidth || 1920;
+const H = window.innerHeight || 1080;
+const cv = document.getElementById('c');
+cv.width = W;
+cv.height = H;
+const ctx = cv.getContext('2d');
+
+const DUR = 6.0;                      // seconds
+const TITLE = 'LEMO OPUSCAR';
+const SUB = 'film1 / pipeline upload test';
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const seg = (t, a, b) => ease((t - a) / (b - a));
+
+function render(t) {
+  // background
+  ctx.fillStyle = '#101418';
+  ctx.fillRect(0, 0, W, H);
+
+  // soft gradient band
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#1b2733');
+  g.addColorStop(1, '#2a1f33');
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
+
+  // orbiting dots (pure function of t)
+  const cx = W / 2, cy = H / 2 - H * 0.06;
+  const R = Math.min(W, H) * 0.22;
+  const appear = seg(t, 0.0, 1.0);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + t * 0.9;
+    const r = R * (0.7 + 0.3 * Math.sin(t * 1.5 + i)) * appear;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.min(W, H) * 0.012, 0, Math.PI * 2);
+    ctx.fillStyle = 'hsl(' + (200 + i * 12) + ', 70%, 65%)';
+    ctx.fill();
+  }
+
+  // central square, rotates and scales
+  const s = Math.min(W, H) * 0.12 * (0.8 + 0.2 * Math.sin(t * 2));
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.6);
+  ctx.strokeStyle = '#e8eef5';
+  ctx.lineWidth = Math.max(2, Math.min(W, H) * 0.004);
+  ctx.globalAlpha = appear;
+  ctx.strokeRect(-s, -s, s * 2, s * 2);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+
+  // title fades in 0.5 to 1.5 s, subtitle 1.5 to 2.5 s, both fade out 5.2 to 6.0 s
+  const out = 1 - seg(t, 5.2, 6.0);
+  const titleSize = Math.round(Math.min(W, H) * 0.075);
+  const subSize = Math.round(Math.min(W, H) * 0.032);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.globalAlpha = seg(t, 0.5, 1.5) * out;
+  ctx.fillStyle = '#f4f7fa';
+  ctx.font = '700 ' + titleSize + 'px sans-serif';
+  ctx.fillText(TITLE, W / 2, H * 0.78);
+
+  ctx.globalAlpha = seg(t, 1.5, 2.5) * out;
+  ctx.fillStyle = '#9fb0c2';
+  ctx.font = '400 ' + subSize + 'px sans-serif';
+  ctx.fillText(SUB, W / 2, H * 0.78 + titleSize * 0.95);
+  ctx.globalAlpha = 1;
+
+  // progress bar
+  const p = clamp(t / DUR, 0, 1);
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillRect(W * 0.1, H * 0.94, W * 0.8, Math.max(3, H * 0.004));
+  ctx.fillStyle = '#7fd1ff';
+  ctx.fillRect(W * 0.1, H * 0.94, W * 0.8 * p, Math.max(3, H * 0.004));
+}
+
+// ---- Lemo renderer contract ----
+window.DUR = DUR;
+window.render = render;
+
+// optional cue events for the mixer
+window.EV = [
+  { t: 0.5, type: 'whoosh', label: 'title in' },
+  { t: 1.5, type: 'click',  label: 'subtitle in' },
+  { t: 5.2, type: 'whoosh', label: 'fade out' }
+];
+
+// optional: every text visible at t, for readcheck
+window.TEXTS = (t) => {
+  const out = [];
+  const ts = Math.round(Math.min(W, H) * 0.075);
+  const ss = Math.round(Math.min(W, H) * 0.032);
+  if (t >= 1.5 && t <= 5.2) {
+    out.push({ id: 'title', text: TITLE, x0: W * 0.25, y0: H * 0.78 - ts / 2, x1: W * 0.75, y1: H * 0.78 + ts / 2 });
+  }
+  if (t >= 2.5 && t <= 5.2) {
+    out.push({ id: 'sub', text: SUB, x0: W * 0.25, y0: H * 0.78 + ts * 0.95 - ss / 2, x1: W * 0.75, y1: H * 0.78 + ts * 0.95 + ss / 2 });
+  }
+  return out;
+};
+
+// no external fonts or images to wait for
+window.READY = true;
+render(0);
+</script>
+</body>
+</html>
