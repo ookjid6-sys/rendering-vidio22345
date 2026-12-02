@@ -47,11 +47,26 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg
+      - name: Install FFmpeg 7+
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg curl xz-utils
+          sudo apt-get install -y xz-utils curl
+          mkdir -p "$HOME/ffmpeg"
+          cd "$HOME/ffmpeg"
+
+          curl -L \
+            https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
+            -o ffmpeg.tar.xz
+
+          tar -xf ffmpeg.tar.xz
+
+          FFMPEG_BIN=$(find "$HOME/ffmpeg" -type f -name ffmpeg | head -1)
+          echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
+
+      - name: Verify FFmpeg
+        run: |
           ffmpeg -version
+          ffmpeg -version | head -1 | grep -E 'version [7-9]\.'
 
       - name: Download Lemo Opuscar
         run: |
