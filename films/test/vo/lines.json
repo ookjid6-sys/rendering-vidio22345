@@ -1,0 +1,20 @@
+[
+  {
+    "id": "narrator_01",
+    "text": "In the early Middle Ages, there lived a powerful king named Arthur.",
+    "voice": "af_bella",
+    "speed": 0.92
+  },
+  {
+    "id": "character_01",
+    "text": "I will defend this kingdom, no matter the cost!",
+    "voice": "am_michael",
+    "speed": 1.0
+  },
+  {
+    "id": "narrator_02",
+    "text": "And so, the great war began. Thousands of soldiers marched toward the battlefield.",
+    "voice": "af_bella",
+    "speed": 0.92
+  }
+]
