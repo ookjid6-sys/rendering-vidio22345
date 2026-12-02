@@ -1,0 +1,5 @@
+Voice: Kokoro TTS (kokoro-onnx), Apache-2.0.
+Music and sound effects: original, synthesized with numpy/scipy in tools.py (no third-party samples).
+Fonts: system serif fallbacks (IM Fell English / Uncial Antiqua are named first and used only if installed; OFL).
+Pictures: drawn in code (Canvas 2D). Story: Arthurian legend (public domain tradition).
+The legend is told as legend ("legend says"); it is not a historical claim.
