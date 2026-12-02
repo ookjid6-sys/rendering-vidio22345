@@ -3,207 +3,193 @@
 <head>
 <meta charset="UTF-8">
 <style>
-* { margin:0; padding:0; }
-body { overflow:hidden; background:#17172c; }
-canvas { display:block; width:100%; height:100%; }
+*{margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#17172c}
+canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
 <script type="module">
-import { timeline, DUR } from "./timeline.js";
+import {timeline,DUR} from "./timeline.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x7773a5);
+scene.fog=new THREE.Fog(0x7773a5,12,35);
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x7773a5);
-scene.fog = new THREE.Fog(0x7773a5, 12, 30);
+const camera=new THREE.PerspectiveCamera(38,1280/720,.1,100);
+camera.position.set(0,4.5,12);
 
-const camera = new THREE.PerspectiveCamera(38, 1280/720, 0.1, 100);
-camera.position.set(0, 4.5, 12);
-camera.lookAt(0, 1.5, 0);
-
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(1280,720);
 renderer.setPixelRatio(1);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled=true;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xffe6d2,0x34334f,2));
-
-const sun = new THREE.DirectionalLight(0xffd5a1,3);
+const sun=new THREE.DirectionalLight(0xffd5a1,3);
 sun.position.set(-4,8,5);
-sun.castShadow = true;
+sun.castShadow=true;
 scene.add(sun);
 
-const fill = new THREE.PointLight(0x9c9aff,18,20);
+const fill=new THREE.PointLight(0x9c9aff,18,30);
 fill.position.set(4,4,-3);
 scene.add(fill);
 
-function mat(color, roughness=0.8) {
-  return new THREE.MeshStandardMaterial({color,roughness});
+function mat(color){
+ return new THREE.MeshStandardMaterial({color,roughness:.85});
 }
 
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(30,64),
-  mat(0x343653)
-);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x343653));
 ground.rotation.x=-Math.PI/2;
-ground.position.y=-0.05;
+ground.position.y=-.05;
 ground.receiveShadow=true;
 scene.add(ground);
 
-function sphere(parent,x,y,z,sx,sy,sz,color) {
-  const m=new THREE.Mesh(
-    new THREE.SphereGeometry(1,24,20),mat(color)
-  );
-  m.position.set(x,y,z);
-  m.scale.set(sx,sy,sz);
-  m.castShadow=true;
-  parent.add(m);
-  return m;
+function sphere(parent,x,y,z,sx,sy,sz,color){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(color));
+ m.position.set(x,y,z);
+ m.scale.set(sx,sy,sz);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
 }
 
-function limb(parent,a,b,r,color) {
-  const d=new THREE.Vector3().subVectors(b,a);
-  const m=new THREE.Mesh(
-    new THREE.CylinderGeometry(r*0.8,r,d.length(),16),
-    mat(color)
-  );
-  m.position.copy(a).add(b).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(
-    new THREE.Vector3(0,1,0),d.normalize()
-  );
-  m.castShadow=true;
-  parent.add(m);
-  return m;
+function limb(parent,a,b,r,color){
+ const d=new THREE.Vector3().subVectors(b,a);
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,d.length(),10),mat(color));
+ m.position.copy(a).add(b).multiplyScalar(.5);
+ m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+ m.castShadow=true;
+ parent.add(m);
+ return m;
 }
 
-function character(x,shirt,hair,skin,flip) {
-  const root=new THREE.Group();
-  root.position.x=x;
-  root.scale.x=flip;
-  scene.add(root);
+function character(x,shirt,hair,skin){
+ const root=new THREE.Group();
+ root.position.x=x;
+ scene.add(root);
 
-  const body=new THREE.Group();
-  root.add(body);
+ const body=new THREE.Group();
+ root.add(body);
 
-  sphere(body,0,1.35,0,.43,.57,.29,shirt);
-  sphere(body,0,2.18,0,.39,.43,.36,skin);
+ sphere(body,0,1.35,0,.43,.57,.29,shirt);
+ sphere(body,0,2.18,0,.39,.43,.36,skin);
+ sphere(body,0,2.43,-.01,.41,.25,.38,hair);
+ sphere(body,-.25,2.24,.15,.16,.32,.17,hair);
+ sphere(body,.2,2.3,.2,.15,.28,.15,hair);
+ sphere(body,-.14,2.2,.325,.045,.06,.025,0x292238);
+ sphere(body,.14,2.2,.325,.045,.06,.025,0x292238);
 
-  sphere(body,0,2.43,-.01,.41,.25,.38,hair);
-  sphere(body,-.25,2.24,.15,.16,.32,.17,hair);
-  sphere(body,.20,2.30,.20,.15,.28,.15,hair);
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const arm=new THREE.Group();
+  arm.position.set(side*.38,1.72,0);
+  body.add(arm);
+  limb(arm,new THREE.Vector3(),new THREE.Vector3(side*.12,-.55,0),.12,shirt);
+  sphere(arm,side*.12,-.58,0,.12,.13,.12,skin);
+  arms.push(arm);
 
-  sphere(body,-.14,2.20,.325,.045,.06,.025,0x292238);
-  sphere(body,.14,2.20,.325,.045,.06,.025,0x292238);
-
-  const smile=new THREE.Mesh(
-    new THREE.TorusGeometry(.075,.012,8,24,Math.PI),
-    mat(0x754b50)
-  );
-  smile.position.set(0,2.06,.34);
-  smile.rotation.z=Math.PI;
-  body.add(smile);
-
-  const arms=[];
-  for(const side of [-1,1]) {
-    const pivot=new THREE.Group();
-    pivot.position.set(side*.38,1.72,0);
-    body.add(pivot);
-    limb(pivot,new THREE.Vector3(0,0,0),
-      new THREE.Vector3(side*.12,-.55,0),.12,shirt);
-    sphere(pivot,side*.12,-.58,0,.12,.13,.12,skin);
-    arms.push(pivot);
-  }
-
-  const legs=[];
-  for(const side of [-1,1]) {
-    const pivot=new THREE.Group();
-    pivot.position.set(side*.18,.95,0);
-    body.add(pivot);
-    limb(pivot,new THREE.Vector3(0,0,0),
-      new THREE.Vector3(0,-.55,0),.14,0x333047);
-    sphere(pivot,0,-.58,.10,.16,.11,.27,0x29283e);
-    legs.push(pivot);
-  }
-
-  return {root,body,arms,legs};
+  const leg=new THREE.Group();
+  leg.position.set(side*.18,.95,0);
+  body.add(leg);
+  limb(leg,new THREE.Vector3(),new THREE.Vector3(0,-.55,0),.14,0x333047);
+  sphere(leg,0,-.58,.1,.16,.11,.27,0x29283e);
+  legs.push(leg);
+ }
+ return {root,body,arms,legs};
 }
 
-const a=character(-2.6,0x9c91d1,0x30253f,0xf0c3a5,1);
-const b=character(2.6,0xd88f91,0x56364a,0xe9b99c,-1);
+const king=character(-2.6,0x9c91d1,0x30253f,0xf0c3a5);
+const rival=character(2.6,0xd88f91,0x56364a,0xe9b99c);
+
+// Crown
+const crown=new THREE.Mesh(new THREE.ConeGeometry(.35,.45,5),mat(0xe6b84c));
+crown.position.set(0,2.78,0);
+king.body.add(crown);
+
+// Forest
+for(let i=0;i<14;i++){
+ const x=(i-6.5)*2;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,1.8,8),mat(0x40364e));
+ trunk.position.set(x,.9,-4);
+ scene.add(trunk);
+ const top=new THREE.Mesh(new THREE.ConeGeometry(.9,2.2,8),mat(0x45405f));
+ top.position.set(x,2.6,-4);
+ scene.add(top);
+}
+
+// Soldiers for battle scene
+const soldiers=[];
+for(let i=0;i<24;i++){
+ const soldier=character((i%8-3.5)*1.1, i%2?0x555b75:0x8d5555,0x30253f,0xc99578);
+ soldier.root.position.set((i%8-3.5)*1.1,0,-2-Math.floor(i/8)*2);
+ soldiers.push(soldier);
+}
+
+// Spears
+const spears=[];
+for(let i=0;i<12;i++){
+ const spear=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.5,6),mat(0x98734d));
+ spear.rotation.z=-.18;
+ spear.position.set((i-5.5)*.75,2,-3);
+ scene.add(spear);
+ spears.push(spear);
+}
 
 const particles=[];
-for(let i=0;i<35;i++) {
-  const p=new THREE.Mesh(
-    new THREE.SphereGeometry(.035,10,10),
-    new THREE.MeshBasicMaterial({color:0xffe5b1})
-  );
-  p.position.set(
-    (Math.random()-.5)*12,
-    Math.random()*5,
-    (Math.random()-.5)*4
-  );
-  scene.add(p);
-  particles.push(p);
+for(let i=0;i<35;i++){
+ const p=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xffe5b1}));
+ p.position.set((Math.random()-.5)*12,Math.random()*5,(Math.random()-.5)*4);
+ scene.add(p);
+ particles.push(p);
 }
 
-for(let i=0;i<12;i++) {
-  const x=(i-5.5)*1.8;
-  const trunk=new THREE.Mesh(
-    new THREE.CylinderGeometry(.12,.2,1.8,8),
-    mat(0x40364e)
-  );
-  trunk.position.set(x,.9,-3);
-  scene.add(trunk);
+window.DUR=DUR;
+window.TIMELINE=timeline;
 
-  const crown=new THREE.Mesh(
-    new THREE.SphereGeometry(.8,12,12),
-    mat(i%2?0x56517b:0x6b5880)
-  );
-  crown.position.set(x,2.1,-3);
-  crown.scale.y=1.3;
-  scene.add(crown);
-}
+window.render=function(t){
+ const intro=t<6;
+ const dialogue=t>=6&&t<11;
+ const battle=t>=11;
 
-// Timeline connection
-window.DUR = DUR;
-window.TIMELINE = timeline;
+ king.root.visible=!battle;
+ rival.root.visible=!battle;
+ soldiers.forEach(s=>s.root.visible=battle);
+ spears.forEach(s=>s.visible=battle);
 
-window.render=function(t) {
-  const progress=Math.min(t/7,1);
-
-  a.root.position.x=-2.6+progress*1.45;
-  b.root.position.x=2.6-progress*1.45;
-
-  for(const c of [a,b]) {
-    const moving=t<7;
-    const swing=moving?Math.sin(t*7):0;
-
-    c.body.position.y=moving?Math.abs(Math.sin(t*7))*.06:0;
-
-    c.legs[0].rotation.x=swing*.55;
-    c.legs[1].rotation.x=-swing*.55;
-
-    c.arms[0].rotation.z=swing*.25;
-    c.arms[1].rotation.z=-swing*.25;
-
-    c.body.rotation.y=t>7?Math.sin((t-7)*2)*.08:0;
-  }
-
-  particles.forEach((p,i)=>{
-    p.position.y=1.5+Math.sin(t*1.5+i)*.8+(i%5)*.3;
-  });
-
-  camera.position.x=Math.sin(t*.25)*.3;
+ if(intro){
+  const p=Math.min(t/6,1);
+  king.root.position.x=-2.6+p*1.1;
+  rival.root.position.x=2.6-p*1.1;
+  camera.position.set(0,4.5,12);
   camera.lookAt(0,1.5,0);
+ }else if(dialogue){
+  king.root.position.x=-1.2;
+  rival.root.position.x=2.0;
+  king.body.rotation.y=Math.sin(t*2)*.08;
+  rival.body.rotation.y=-.3;
+  camera.position.set(-1,3.4,9);
+  camera.lookAt(-.5,1.8,0);
+ }else{
+  camera.position.set(Math.sin(t*.3)*1.5,5,13);
+  camera.lookAt(0,1.5,-2);
+  soldiers.forEach((s,i)=>{
+   s.root.position.x=(i%8-3.5)*1.1+Math.sin(t*2+i)*.2;
+   s.root.position.z=-2-Math.floor(i/8)*2+Math.cos(t+i)*.15;
+   s.body.rotation.y=Math.sin(t*2+i)*.2;
+   s.legs[0].rotation.x=Math.sin(t*6+i)*.35;
+   s.legs[1].rotation.x=-Math.sin(t*6+i)*.35;
+  });
+ }
 
-  renderer.render(scene,camera);
+ particles.forEach((p,i)=>{
+  p.position.y=1.5+Math.sin(t*1.5+i)*.8+(i%5)*.3;
+ });
+
+ renderer.render(scene,camera);
 };
 
 window.READY=true;
