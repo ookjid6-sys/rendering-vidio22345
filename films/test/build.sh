@@ -10,7 +10,7 @@ export LIB
 PY="$LIB/.venv/bin/python"
 OUT="$HERE/out"
 
-mkdir -p "$OUT" "$HERE/vo"
+mkdir -p "$OUT" "$HERE/vo" "$HERE/music"
 
 # Check required project files
 [ -f "$HERE/index.html" ] || {
@@ -28,6 +28,11 @@ mkdir -p "$OUT" "$HERE/vo"
   exit 1
 }
 
+[ -f "$HERE/music/score.py" ] || {
+  echo "ERROR: music/score.py missing"
+  exit 1
+}
+
 [ -x "$PY" ] || {
   echo "ERROR: Lemo Python environment missing"
   exit 1
@@ -38,30 +43,33 @@ cd "$LIB"
 # 1. Prepare music instruments if required
 "$PY" core/audio/sampler.py --need "$HERE/mix.py"
 
-# 2. Generate narrator and character voices
+# 2. Generate background music
+"$PY" "$HERE/music/score.py"
+
+# 3. Generate narrator and character voices
 "$PY" core/tts/tts.py \
   "$HERE/vo/lines.json" \
   "$HERE/vo"
 
-# 3. Verify generated speech
+# 4. Verify generated speech
 "$PY" core/tts/asr_check.py \
   "$HERE/vo/lines.json" \
   "$HERE/vo" \
   --lang en
 
-# 4. Export sound and music timeline events
+# 5. Export sound and music timeline events
 node core/render/events.mjs "$HERE"
 
-# 5. Render video
+# 6. Render video
 node core/render/video.mjs "$HERE" \
   --fps 24 \
   --workers 2 \
   --out "$OUT/video.mp4"
 
-# 6. Mix voice, background music and sound effects
+# 7. Mix voice, background music and sound effects
 "$PY" "$HERE/mix.py"
 
-# 7. Combine video and final audio
+# 8. Combine video and final audio
 sh core/render/mux.sh \
   "$OUT/video.mp4" \
   "$OUT/mix.wav" \
