@@ -41,10 +41,10 @@ const overlaysDir = process.argv[2];
 const converterBin = process.argv[3];
 
 const acts = [
-  { id: 'scene1', badge: 'SCENE 1 · LORONG SHOWROOM TAK BERUJUNG', role: 'CATATAN PENYINTAS', sub: 'Aku masuk mencari pintu keluar, tapi lorong ini terus menyambung ke dalam kabut.' },
-  { id: 'scene2', badge: 'SCENE 2 · SAAT LAMPU MEREDUP', role: 'PENYINTAS', sub: 'Para pegawai di antara meja dan rak mulai berubah saat lampu toko meredup.' },
-  { id: 'scene3', badge: 'SCENE 3 · TEROR MALAM HARI', role: 'CATATAN PENYINTAS', sub: 'Mereka tidak lagi berbicara—hanya mengejar dalam gelap di balik rak dan meja.' },
-  { id: 'scene4', badge: 'SCENE 4 · TOKO TELAH TUTUP', role: 'SCP-3008-1', sub: 'Toko telah tutup. Silakan tinggalkan area... jika kamu bisa menemukan jalan keluarnya.' }
+  { id: 'babak1', badge: 'BABAK 1 · LORONG TANPA UJUNG', role: 'CATATAN PENYINTAS', sub: 'Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.' },
+  { id: 'babak2', badge: 'BABAK 2 · PEGAWAI BERUBAH SAAT MALAM', role: 'PENYINTAS', sub: 'Saat lampu meredup, para pegawai mulai berubah dan menggerakkan anggota tubuh mengerikan.' },
+  { id: 'babak3', badge: 'BABAK 3 · KEJAR-KEJARAN DI LORONG', role: 'CATATAN PENYINTAS', sub: 'Aku berlari melewati meja dan rak, tapi bayangannya merayap tepat di belakangku.' },
+  { id: 'babak4', badge: 'BABAK 4 · WAKTU TUTUP TOKO', role: 'SCP-3008-1', sub: 'Toko telah tutup... dan kamu tidak pernah benar-benar keluar dari sini.' }
 ];
 
 function escapeXml(str) {
@@ -92,7 +92,7 @@ if [ -n "$BROWSER_BIN" ] && command -v node >/dev/null 2>&1; then
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync, spawn } = require('child_process');
+const { execFileSync } = require('child_process');
 
 const rootDir = process.argv[2];
 const framesDir = process.argv[3];
@@ -228,7 +228,6 @@ server.listen(0, '127.0.0.1', () => {
     okCount++;
   }
 
-  // If initial WebGL screenshot failed even on frame 0, do not burn the whole timeout on 960 dead calls
   const maxLoop = firstFrameOk ? totalFrames : Math.min(totalFrames, 12);
 
   for (let i = 1; i < maxLoop; i++) {
