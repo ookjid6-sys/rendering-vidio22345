@@ -1,5 +1,5 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_NAME="$(basename "$HERE")"
@@ -65,7 +65,11 @@ server.listen(0, '127.0.0.1', () => {
 });
 EOF
 
-    node "$OUT_DIR/capture_frames.js" "$HERE" "$FRAMES_DIR" "$BROWSER_BIN" && RENDERED=1 || RENDERED=0
+    if node "$OUT_DIR/capture_frames.js" "$HERE" "$FRAMES_DIR" "$BROWSER_BIN"; then
+      RENDERED=1
+    else
+      RENDERED=0
+    fi
   fi
 fi
 
