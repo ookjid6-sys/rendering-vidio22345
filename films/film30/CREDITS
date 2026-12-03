@@ -1,8 +1,0 @@
-Matahari Kecil — CREDITS
-
-Gaya visual: Crayon Picture Book, Lemo Opuscar (panduan STYLE.md). Hanya grammar gaya yang dipakai; tidak ada karakter, lagu, atau gambar dari karya lain.
-
-Aset pihak ketiga: TIDAK ADA.
-- Tidak ada file gambar, audio, atau font eksternal.
-- Seluruh gambar dirender dari kode (Canvas 2D). Huruf adalah font goresan buatan sendiri (kode di index.html).
-- Tekstur kertas dan tekstur krayon dibangkitkan secara prosedural dengan noise ber-seed (deterministik).
