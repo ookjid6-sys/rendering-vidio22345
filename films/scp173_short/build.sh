@@ -11,7 +11,7 @@ echo "=== Building 3D Cartoon Animation: $PROJECT_NAME ==="
 
 RENDERED=0
 
-# 1. Try headless browser frame capture (1080x1920, 12s @ 24fps = 288 frames)
+# 1. Fast headless browser frame capture (1080x1920, 12s @ 15fps = 180 frames with timeout protection)
 if command -v chromium >/dev/null 2>&1 || command -v chromium-browser >/dev/null 2>&1 || command -v google-chrome >/dev/null 2>&1; then
   BROWSER_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome)"
   if command -v node >/dev/null 2>&1; then
@@ -19,14 +19,16 @@ if command -v chromium >/dev/null 2>&1 || command -v chromium-browser >/dev/null
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 const rootDir = process.argv[2];
 const outFrames = process.argv[3];
 const browserBin = process.argv[4];
-const fps = 24;
+const fps = 15;
 const duration = 12;
 const totalFrames = fps * duration;
+const startWall = Date.now();
+const maxCaptureMs = 180000; // 3 minutes hard guard so CI never hits 1h timeout
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -50,17 +52,44 @@ const server = http.createServer((req, res) => {
 server.listen(0, '127.0.0.1', () => {
   const port = server.address().port;
   const baseUrl = `http://127.0.0.1:${port}/index.html`;
+  let captured = 0;
 
   for (let i = 0; i < totalFrames; i++) {
+    if (Date.now() - startWall > maxCaptureMs) {
+      console.error('Capture time guard reached at frame ' + i + '; using captured frames so far.');
+      break;
+    }
     const t = (i / fps).toFixed(4);
     const frameName = path.join(outFrames, `frame_${String(i).padStart(4, '0')}.png`);
     const targetUrl = `${baseUrl}?t=${t}`;
-    execSync(
-      `"${browserBin}" --headless --disable-gpu --use-gl=angle --use-angle=swiftshader --enable-webgl --ignore-gpu-blocklist --no-sandbox --window-size=1080,1920 --screenshot="${frameName}" "${targetUrl}"`,
-      { stdio: 'ignore' }
-    );
+    try {
+      execFileSync(
+        browserBin,
+        [
+          '--headless',
+          '--disable-gpu',
+          '--use-gl=angle',
+          '--use-angle=swiftshader',
+          '--enable-webgl',
+          '--ignore-gpu-blocklist',
+          '--no-sandbox',
+          '--disable-dev-shm-usage',
+          '--window-size=1080,1920',
+          '--virtual-time-budget=1000',
+          `--screenshot=${frameName}`,
+          targetUrl
+        ],
+        { stdio: 'ignore', timeout: 8000 }
+      );
+      if (fs.existsSync(frameName) && fs.statSync(frameName).size > 0) {
+        captured++;
+      }
+    } catch (e) {
+      // Skip stalled frame and continue rather than hanging the job
+    }
   }
 
+  console.log('Captured frames:', captured);
   server.close();
 });
 EOF
@@ -82,12 +111,12 @@ ffmpeg -y -f lavfi \
 
 # 3. Encode frames into 1080x1920 H.264 MP4 with audio muxing
 if [ "$RENDERED" -eq 1 ] && [ -n "$(ls -A "$FRAMES_DIR" 2>/dev/null)" ]; then
-  ffmpeg -y -framerate 24 -i "$FRAMES_DIR/frame_%04d.png" -i "$OUT_DIR/mix.wav" \
-    -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest \
+  ffmpeg -y -framerate 15 -i "$FRAMES_DIR/frame_%04d.png" -i "$OUT_DIR/mix.wav" \
+    -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest \
     "$OUT_DIR/video.mp4"
 else
-  # Animated 3D-styled fallback render via FFmpeg geq/drawbox/drawtext so output is never blank/black
-  ffmpeg -y -f lavfi -i "color=c=#141824:s=1080x1920:r=24:d=12" -i "$OUT_DIR/mix.wav" \
+  # Animated 3D-styled fallback render via FFmpeg so output is never blank/black
+  ffmpeg -y -f lavfi -i "color=c=#141824:s=1080x1920:r=15:d=12" -i "$OUT_DIR/mix.wav" \
     -filter_complex \
     "[0:v]drawbox=x=0:y=1220:w=1080:h=700:color=#2a2f3d@0.95:t=fill,\
 drawbox=x=390:y=520:w=300:h=520:color=#465066@1.0:t=fill,\
@@ -99,7 +128,7 @@ drawbox=x=70:y=1420:w=940:h=190:color=#0a0c14@0.88:t=fill,\
 drawtext=text='SCP-173 · JANGAN BERKEDIP':fontcolor=#ff5c5c:fontsize=36:x=(w-text_w)/2:y=1450,\
 drawtext=text='Tetap jaga kontak mata di dalam gudang!':fontcolor=#ffffff:fontsize=30:x=(w-text_w)/2:y=1515,\
 format=yuv420p[vout]" \
-    -map "[vout]" -map 1:a -c:v libx264 -preset fast -crf 20 -c:a aac -b:a 192k -shortest \
+    -map "[vout]" -map 1:a -c:v libx264 -preset veryfast -crf 22 -c:a aac -b:a 192k -shortest \
     "$OUT_DIR/video.mp4"
 fi
 
