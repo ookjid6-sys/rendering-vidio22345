@@ -8,7 +8,7 @@ FRAMES_DIR="$OUT_DIR/frames"
 OVERLAYS_DIR="$OUT_DIR/overlays"
 mkdir -p "$OUT_DIR" "$FRAMES_DIR" "$OVERLAYS_DIR"
 
-echo "=== Lemo Opuscar Build: $PROJECT_NAME ==="
+echo "=== Lemo Opuscar True 3D WebGL Build: $PROJECT_NAME ==="
 
 # Duration in seconds (60-120s range for YouTube Shorts; default 80s)
 DURATION="${DURATION_SEC:-80}"
@@ -16,7 +16,7 @@ FPS="${FPS_SEC:-12}"
 WIDTH=1080
 HEIGHT=1920
 
-# Optional external audio provided by user (no TTS)
+# External audio track (no TTS): use user audio if present, otherwise silent track matching DURATION
 EXT_AUDIO=""
 for cand in "$HERE/audio.wav" "$HERE/audio.mp3" "$HERE/audio.m4a" "$HERE/audio.ogg"; do
   if [ -f "$cand" ] && [ -s "$cand" ]; then
@@ -38,7 +38,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const overlaysDir = process.argv[2];
-const converterBin = process.argv[3]; // optional rsvg-convert or inkscape or imagemagick
+const converterBin = process.argv[3];
 
 const acts = [
   { id: 'act1', badge: 'ACT I · LORONG TAK BERUJUNG', role: 'LOG AGEN', sub: 'Pintu keluar yang tadi terlihat kini menjauh di balik rak-rak tinggi.' },
@@ -83,7 +83,7 @@ if command -v node >/dev/null 2>&1; then
   node "$OUT_DIR/build_overlays.js" "$OVERLAYS_DIR" "$CONVERTER_BIN" || true
 fi
 
-# Capture frames with fast per-frame timeout & bounded wall-clock guard (<= 180s so workflow never stalls)
+# Capture true 3D WebGL frames via headless Chromium + SwiftShader
 CAPTURED=0
 BROWSER_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
 
@@ -100,7 +100,7 @@ const browserBin = process.argv[4];
 const duration = Number(process.argv[5] || 80);
 const fps = Number(process.argv[6] || 12);
 const totalFrames = Math.max(1, Math.round(duration * fps));
-const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 180000);
+const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 240000);
 const startTime = Date.now();
 
 const mimeTypes = {
@@ -149,11 +149,11 @@ server.listen(0, '127.0.0.1', () => {
           '--no-sandbox',
           '--disable-dev-shm-usage',
           '--window-size=1080,1920',
-          '--virtual-time-budget=250',
+          '--virtual-time-budget=350',
           `--screenshot=${outFile}`,
           url
         ],
-        { stdio: 'ignore', timeout: 3500 }
+        { stdio: 'ignore', timeout: 4500 }
       );
       if (fs.existsSync(outFile) && fs.statSync(outFile).size > 2048) {
         okCount++;
@@ -167,7 +167,7 @@ server.listen(0, '127.0.0.1', () => {
     }
   }
 
-  console.log(`Captured frames: ${okCount} / ${totalFrames}`);
+  console.log(`Captured 3D WebGL frames: ${okCount} / ${totalFrames}`);
   server.close();
 });
 EOF
@@ -176,38 +176,17 @@ EOF
   CAPTURED="$(find "$FRAMES_DIR" -maxdepth 1 -name 'frame_*.png' -size +2k 2>/dev/null | wc -l | tr -d ' ')"
 fi
 
-# Encode MP4 (1080x1920, 9:16 vertical) + mux audio track WITHOUT drawtext filter
-if [ "$CAPTURED" -gt 0 ]; then
-  ffmpeg -y -framerate "$FPS" -pattern_type glob -i "$FRAMES_DIR/frame_*.png" -i "$OUT_DIR/track.wav" \
-    -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p \
-    -c:a aac -b:a 192k -shortest \
-    "$OUT_DIR/video.mp4"
-else
-  # Animated 1080x1920 3D-styled aisle & character motion using drawbox/geq (no drawtext)
-  ffmpeg -y \
-    -f lavfi -i "color=c=#0c1220:s=${WIDTH}x${HEIGHT}:r=${FPS}:d=${DURATION}" \
-    -i "$OUT_DIR/track.wav" \
-    -filter_complex \
-    "[0:v]drawbox=x=0:y=1180:w=${WIDTH}:h=740:color=#182030@0.95:t=fill,\
-drawbox=x=40:y=560:w=150:h=520:color=#4a3525@0.95:t=fill,\
-drawbox=x=890:y=560:w=150:h=520:color=#334155@0.95:t=fill,\
-drawbox=x=485:y=760:w=110:h=260:color=#1f2937@1.0:t=fill,\
-drawbox=x=502:y=660:w=76:h=92:color=#e5dec9@1.0:t=fill,\
-drawbox=x=518:y=705:w=14:h=10:color=#fda4af@1.0:t=fill,\
-drawbox=x=548:y=705:w=14:h=10:color=#fda4af@1.0:t=fill,\
-drawbox=x=310:y=1020:w=96:h=125:color=#2563eb@1.0:t=fill,\
-drawbox=x=306:y=1010:w=104:h=22:color=#e11d48@1.0:t=fill,\
-drawbox=x=320:y=925:w=76:h=82:color=#f7cfa9@1.0:t=fill,\
-drawbox=x=70:y=1380:w=940:h=190:color=#080c16@0.88:t=fill,\
-drawbox=x=90:y=1425:w=180:h=10:color=#38bdf8@0.9:t=fill,\
-drawbox=x=140:y=1475:w=800:h=14:color=#ffffff@0.85:t=fill,\
-drawbox=x=240:y=1515:w=600:h=12:color=#7dd3fc@0.75:t=fill,\
-format=yuv420p[vout]" \
-    -map "[vout]" -map 1:a -c:v libx264 -preset veryfast -crf 22 -c:a aac -b:a 192k -shortest \
-    "$OUT_DIR/video.mp4"
+if [ "$CAPTURED" -le 0 ]; then
+  echo "ERROR: No valid 3D WebGL frames captured from $PROJECT_NAME"
+  exit 1
 fi
+
+ffmpeg -y -framerate "$FPS" -pattern_type glob -i "$FRAMES_DIR/frame_*.png" -i "$OUT_DIR/track.wav" \
+  -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p \
+  -c:a aac -b:a 192k -shortest \
+  "$OUT_DIR/video.mp4"
 
 cp "$OUT_DIR/video.mp4" "$OUT_DIR/final.mp4"
 cp "$OUT_DIR/video.mp4" "$HERE/test.mp4"
 
-echo "=== Build Complete: $OUT_DIR/final.mp4 (${DURATION}s, ${WIDTH}x${HEIGHT}) ==="
+echo "=== Build Complete (True 3D WebGL): $OUT_DIR/final.mp4 (${DURATION}s, ${WIDTH}x${HEIGHT}) ==="
