@@ -1,3 +1,4 @@
+
 name: Lemo Opuscar Video Render
 
 on:
@@ -15,7 +16,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 360
 
     steps:
       - name: Checkout repository
@@ -80,6 +81,7 @@ jobs:
           sh plugin/skills/lemo-opuscar/scripts/setup.sh deps voice music
 
       - name: Build Lemo project
+        timeout-minutes: 330
         env:
           LIB: ${{ github.workspace }}/lemo-opuscar
           LEMO_ANGLE: swiftshader
