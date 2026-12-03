@@ -1,0 +1,5 @@
+SCP-096 concept: SCP Foundation wiki contributors, CC BY-SA 3.0 - https://scp-wiki.wikidot.com/scp-096 . This film is an original, unofficial adaptation released under the same license terms.
+three.js (MIT) - loaded from the Lemo library node_modules.
+Voice: Microsoft Edge neural voices id-ID-GadisNeural / id-ID-ArdiNeural via edge-tts; fallback espeak-ng (GPLv3).
+Music and all SFX: synthesized procedurally in mix.py (numpy/scipy). No samples.
+Fonts: system sans fallback, none bundled.
