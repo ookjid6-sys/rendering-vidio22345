@@ -92,7 +92,7 @@ if [ -n "$BROWSER_BIN" ] && command -v node >/dev/null 2>&1; then
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 
 const rootDir = process.argv[2];
 const framesDir = process.argv[3];
@@ -123,74 +123,123 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-server.listen(0, '127.0.0.1', () => {
-  const port = server.address().port;
-  const baseUrl = `http://127.0.0.1:${port}/index.html`;
-  let okCount = 0;
+function runCliScreenshot(url, outFile, timeoutMs) {
+  const attempts = [
+    [
+      '--headless=new',
+      '--enable-webgl',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--window-size=1080,1920',
+      '--virtual-time-budget=450',
+      `--screenshot=${outFile}`,
+      url
+    ],
+    [
+      '--headless',
+      '--disable-gpu',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--window-size=1080,1920',
+      '--virtual-time-budget=450',
+      `--screenshot=${outFile}`,
+      url
+    ]
+  ];
 
-  let sceneVerified = false;
-  for (let attempt = 0; attempt < 2 && !sceneVerified; attempt++) {
+  for (const args of attempts) {
     try {
-      const probeStdout = execFileSync(
-        browserBin,
-        [
-          '--headless=new',
-          '--enable-webgl',
-          '--use-gl=angle',
-          '--use-angle=swiftshader',
-          '--enable-unsafe-swiftshader',
-          '--ignore-gpu-blocklist',
-          '--no-sandbox',
-          '--disable-dev-shm-usage',
-          '--window-size=1080,1920',
-          '--virtual-time-budget=600',
-          '--dump-dom',
-          `${baseUrl}?t=0.000`
-        ],
-        { encoding: 'utf8', timeout: 7000 }
-      );
-      if (probeStdout.includes('THREE.WebGLRenderer') && !probeStdout.includes('webglcontextlost event fired')) {
-        sceneVerified = true;
-      }
-    } catch (_) {}
-  }
-
-  for (let i = 0; i < totalFrames; i++) {
-    if (Date.now() - startTime > maxTotalMs) {
-      console.error(`Capture time guard reached at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
-      break;
-    }
-    const t = (i / fps).toFixed(3);
-    const outFile = path.join(framesDir, `frame_${String(i).padStart(5, '0')}.png`);
-    const url = `${baseUrl}?t=${t}`;
-    try {
-      execFileSync(
-        browserBin,
-        [
-          '--headless=new',
-          '--enable-webgl',
-          '--use-gl=angle',
-          '--use-angle=swiftshader',
-          '--enable-unsafe-swiftshader',
-          '--ignore-gpu-blocklist',
-          '--no-sandbox',
-          '--disable-dev-shm-usage',
-          '--window-size=1080,1920',
-          '--virtual-time-budget=350',
-          `--screenshot=${outFile}`,
-          url
-        ],
-        { stdio: 'ignore', timeout: 4500 }
-      );
+      execFileSync(browserBin, args, { stdio: 'ignore', timeout: timeoutMs });
       if (fs.existsSync(outFile) && fs.statSync(outFile).size > 2048) {
-        okCount++;
-      } else if (fs.existsSync(outFile)) {
+        return true;
+      }
+      if (fs.existsSync(outFile)) {
         fs.unlinkSync(outFile);
       }
     } catch (_) {
       if (fs.existsSync(outFile)) {
         try { fs.unlinkSync(outFile); } catch (_) {}
       }
+    }
+  }
+  return false;
+}
+
+function probeWebGlDom(baseUrl) {
+  const flagSets = [
+    [
+      '--headless=new',
+      '--enable-webgl',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--window-size=1080,1920',
+      '--virtual-time-budget=700',
+      '--dump-dom',
+      `${baseUrl}?t=0.000`
+    ],
+    [
+      '--headless',
+      '--disable-gpu',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--ignore-gpu-blocklist',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--window-size=1080,1920',
+      '--virtual-time-budget=700',
+      '--dump-dom',
+      `${baseUrl}?t=0.000`
+    ]
+  ];
+
+  for (const args of flagSets) {
+    try {
+      const dom = execFileSync(browserBin, args, { encoding: 'utf8', timeout: 8000 });
+      if (dom.includes('THREE.WebGLRenderer') && !dom.includes('webglcontextlost event fired')) {
+        return true;
+      }
+    } catch (_) {}
+  }
+  return false;
+}
+
+server.listen(0, '127.0.0.1', () => {
+  const port = server.address().port;
+  const baseUrl = `http://127.0.0.1:${port}/index.html`;
+  let okCount = 0;
+
+  const sceneVerified = probeWebGlDom(baseUrl);
+  const sampleOut = path.join(framesDir, 'frame_00000.png');
+  const firstFrameOk = runCliScreenshot(`${baseUrl}?t=0.000`, sampleOut, 6500);
+  if (firstFrameOk) {
+    okCount++;
+  }
+
+  // If initial WebGL screenshot failed even on frame 0, do not burn the whole timeout on 960 dead calls
+  const maxLoop = firstFrameOk ? totalFrames : Math.min(totalFrames, 12);
+
+  for (let i = 1; i < maxLoop; i++) {
+    if (Date.now() - startTime > maxTotalMs) {
+      console.error(`Capture time guard reached at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
+      break;
+    }
+    const t = (i / fps).toFixed(3);
+    const outFile = path.join(framesDir, `frame_${String(i).padStart(5, '0')}.png`);
+    if (runCliScreenshot(`${baseUrl}?t=${t}`, outFile, 5000)) {
+      okCount++;
     }
   }
 
