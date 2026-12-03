@@ -91,7 +91,7 @@
 
   <div id="hud-top">
     <span id="scene-badge">ACT I · PINTU KELUAR TAK ADA</span>
-    <span id="clock-badge">00:00 / 01:15</span>
+    <span id="clock-badge">00:00 / 01:20</span>
   </div>
 
   <div id="subtitle-box">
@@ -104,7 +104,7 @@
     (function () {
       const WIDTH = 1080;
       const HEIGHT = 1920;
-      const DURATION = (window.TL && window.TL.duration) || 75;
+      const DURATION = (window.TL && window.TL.duration) || 80;
 
       const wrap = document.getElementById('canvas-wrap');
       const flashEl = document.getElementById('horror-flash');
@@ -113,18 +113,26 @@
       const subRole = document.getElementById('sub-role');
       const subText = document.getElementById('sub-text');
 
-      const renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        preserveDrawingBuffer: true,
-        powerPreference: 'high-performance'
-      });
-      renderer.setSize(WIDTH, HEIGHT);
-      renderer.setPixelRatio(1);
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.24;
-      wrap.appendChild(renderer.domElement);
+      let renderer = null;
+      let glAvailable = false;
+
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: false,
+          preserveDrawingBuffer: true,
+          powerPreference: 'default',
+          failIfMajorPerformanceCaveat: false
+        });
+        renderer.setSize(WIDTH, HEIGHT);
+        renderer.setPixelRatio(1);
+        renderer.shadowMap.enabled = false;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.24;
+        wrap.appendChild(renderer.domElement);
+        glAvailable = Boolean(renderer.getContext && renderer.getContext());
+      } catch (e) {
+        glAvailable = false;
+      }
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0c1220);
@@ -141,16 +149,6 @@
 
       const keyLight = new THREE.DirectionalLight(0xdbeafe, 2.05);
       keyLight.position.set(5.0, 11.0, 6.5);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.width = 1024;
-      keyLight.shadow.mapSize.height = 1024;
-      keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 36;
-      const bound = 11;
-      keyLight.shadow.camera.left = -bound;
-      keyLight.shadow.camera.right = bound;
-      keyLight.shadow.camera.top = bound;
-      keyLight.shadow.camera.bottom = -bound;
       scene.add(keyLight);
 
       const rimLight = new THREE.PointLight(0x38bdf8, 3.4, 22);
@@ -186,12 +184,10 @@
       // Environment: Endless store aisle, towering shelves, overhead light bars
       const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 42), tileFloorMat);
       floor.position.set(0, -0.25, -9);
-      floor.receiveShadow = true;
       scene.add(floor);
 
       const backWall = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 0.6), wallMat);
       backWall.position.set(0, 4.75, -26);
-      backWall.receiveShadow = true;
       scene.add(backWall);
 
       const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 42), wallMat);
@@ -217,14 +213,10 @@
       shelfZPositions.forEach((sz, idx) => {
         const leftRack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.4, 3.4), idx % 2 === 0 ? rackWoodMat : rackMetalMat);
         leftRack.position.set(-5.6, 2.2, sz);
-        leftRack.castShadow = true;
-        leftRack.receiveShadow = true;
         shelfGroup.add(leftRack);
 
         const rightRack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.4, 3.4), idx % 2 === 0 ? rackMetalMat : rackWoodMat);
         rightRack.position.set(5.6, 2.2, sz);
-        rightRack.castShadow = true;
-        rightRack.receiveShadow = true;
         shelfGroup.add(rightRack);
       });
 
@@ -240,12 +232,10 @@
 
       const survTorso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.24, 0.56), jacketMat);
       survTorso.position.set(0, 1.32, 0);
-      survTorso.castShadow = true;
       survivor.add(survTorso);
 
       const survScarf = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.24, 0.66), scarfMat);
       survScarf.position.set(0, 1.94, 0.02);
-      survScarf.castShadow = true;
       survivor.add(survScarf);
 
       const survHeadGroup = new THREE.Group();
@@ -253,7 +243,6 @@
       survivor.add(survHeadGroup);
 
       const survHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.88, 0.84), skinMat);
-      survHead.castShadow = true;
       survHeadGroup.add(survHead);
 
       const survHairCap = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.36, 0.92), hairMat);
@@ -287,14 +276,12 @@
       survArmLPivot.position.set(-0.62, 1.82, 0);
       const survArmL = new THREE.Mesh(survArmGeo, jacketMat);
       survArmL.position.set(0, -0.4, 0);
-      survArmL.castShadow = true;
       survArmLPivot.add(survArmL);
 
       const survArmRPivot = new THREE.Group();
       survArmRPivot.position.set(0.62, 1.82, 0);
       const survArmR = new THREE.Mesh(survArmGeo, jacketMat);
       survArmR.position.set(0, -0.4, 0);
-      survArmR.castShadow = true;
       survArmRPivot.add(survArmR);
 
       const survLegGeo = new THREE.BoxGeometry(0.32, 0.72, 0.34);
@@ -302,14 +289,12 @@
       survLegLPivot.position.set(-0.24, 0.68, 0);
       const survLegL = new THREE.Mesh(survLegGeo, trouserMat);
       survLegL.position.set(0, -0.34, 0);
-      survLegL.castShadow = true;
       survLegLPivot.add(survLegL);
 
       const survLegRPivot = new THREE.Group();
       survLegRPivot.position.set(0.24, 0.68, 0);
       const survLegR = new THREE.Mesh(survLegGeo, trouserMat);
       survLegR.position.set(0, -0.34, 0);
-      survLegR.castShadow = true;
       survLegRPivot.add(survLegR);
 
       survivor.add(survArmLPivot, survArmRPivot, survLegLPivot, survLegRPivot);
@@ -321,7 +306,6 @@
 
       const entTorso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.95, 0.56), entitySuitMat);
       entTorso.position.set(0, 1.75, 0);
-      entTorso.castShadow = true;
       entity.add(entTorso);
 
       const entHeadGroup = new THREE.Group();
@@ -329,7 +313,6 @@
       entity.add(entHeadGroup);
 
       const entHead = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.92, 0.78), entitySkinMat);
-      entHead.castShadow = true;
       entHeadGroup.add(entHead);
 
       const entFacePlate = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.68, 0.08), voidFaceMat);
@@ -347,14 +330,12 @@
       entArmLPivot.position.set(-0.62, 2.52, 0);
       const entArmL = new THREE.Mesh(entArmGeo, entitySkinMat);
       entArmL.position.set(0, -0.66, 0.08);
-      entArmL.castShadow = true;
       entArmLPivot.add(entArmL);
 
       const entArmRPivot = new THREE.Group();
       entArmRPivot.position.set(0.62, 2.52, 0);
       const entArmR = new THREE.Mesh(entArmGeo, entitySkinMat);
       entArmR.position.set(0, -0.66, 0.08);
-      entArmR.castShadow = true;
       entArmRPivot.add(entArmR);
 
       const entLegGeo = new THREE.BoxGeometry(0.3, 0.85, 0.32);
@@ -362,17 +343,113 @@
       entLegLPivot.position.set(-0.24, 0.76, 0);
       const entLegL = new THREE.Mesh(entLegGeo, entitySuitMat);
       entLegL.position.set(0, -0.38, 0);
-      entLegL.castShadow = true;
       entLegLPivot.add(entLegL);
 
       const entLegRPivot = new THREE.Group();
       entLegRPivot.position.set(0.24, 0.76, 0);
       const entLegR = new THREE.Mesh(entLegGeo, entitySuitMat);
       entLegR.position.set(0, -0.38, 0);
-      entLegR.castShadow = true;
       entLegRPivot.add(entLegR);
 
       entity.add(entArmLPivot, entArmRPivot, entLegLPivot, entLegRPivot);
+
+      // Software 2D canvas fallback when headless WebGL context is unavailable
+      const fallbackCanvas = document.createElement('canvas');
+      fallbackCanvas.width = WIDTH;
+      fallbackCanvas.height = HEIGHT;
+      fallbackCanvas.style.position = 'absolute';
+      fallbackCanvas.style.inset = '0';
+      fallbackCanvas.style.width = '1080px';
+      fallbackCanvas.style.height = '1920px';
+      fallbackCanvas.style.display = 'none';
+      wrap.appendChild(fallbackCanvas);
+      const fctx = fallbackCanvas.getContext('2d');
+
+      function renderSoftwareFallback(t, st, walk, stalk, flicker) {
+        if (!glAvailable && renderer && renderer.domElement) {
+          renderer.domElement.style.display = 'none';
+        }
+        fallbackCanvas.style.display = 'block';
+        if (!fctx) return;
+
+        // Sky / aisle backdrop
+        const bgGrad = fctx.createLinearGradient(0, 0, 0, HEIGHT);
+        bgGrad.addColorStop(0, '#090e1a');
+        bgGrad.addColorStop(0.62, '#131d33');
+        bgGrad.addColorStop(0.62, '#222b3d');
+        bgGrad.addColorStop(1, '#111622');
+        fctx.fillStyle = bgGrad;
+        fctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        // Perspective aisle shelves & neon strips
+        const panX = (st.camPos ? st.camPos[0] : 0) * 65;
+        for (let i = 0; i < 6; i++) {
+          const depth = (i + 1) / 6;
+          const shelfW = 140 * (1 - depth * 0.55);
+          const shelfH = 520 * (1 - depth * 0.52);
+          const yTop = 520 + depth * 150;
+          fctx.fillStyle = i % 2 === 0 ? '#4a3525' : '#334155';
+          fctx.fillRect(40 - panX * (1 - depth), yTop, shelfW, shelfH);
+          fctx.fillRect(WIDTH - 40 - shelfW - panX * (1 - depth), yTop, shelfW, shelfH);
+
+          const stripW = 420 * (1 - depth * 0.5);
+          fctx.fillStyle = flicker > 0.35 ? 'rgba(186, 230, 253, 0.75)' : 'rgba(186, 230, 253, 0.2)';
+          fctx.fillRect(WIDTH / 2 - stripW / 2, 240 + depth * 220, stripW, 10);
+        }
+
+        // Distant exit sign
+        const exitShift = (st.exitZ + 20) * 8;
+        fctx.fillStyle = '#e11d48';
+        fctx.fillRect(WIDTH / 2 - 90 + Math.sin(t * 1.4) * 35, 510 + exitShift * 0.25, 180, 44);
+
+        // SCP-3008-B tall stalker entity
+        const entX = WIDTH / 2 + (st.entX || 0) * 140 + Math.sin(t * 1.7) * 20;
+        const entY = 820 + Math.abs(stalk) * 14 - (st.entZ + 10) * 12;
+        const entScale = Math.max(0.65, Math.min(1.45, 1 + ((st.entZ || -8) + 10) * 0.04));
+
+        fctx.save();
+        fctx.translate(entX, entY);
+        fctx.scale(entScale, entScale);
+        fctx.rotate(st.entLean || 0.05);
+        fctx.fillStyle = '#1f2937';
+        fctx.fillRect(-44, 0, 88, 175);
+        fctx.fillStyle = '#e5dec9';
+        fctx.fillRect(-38, -95, 76, 88);
+        fctx.fillStyle = '#090b10';
+        fctx.fillRect(-28, -82, 56, 62);
+        fctx.fillStyle = '#fda4af';
+        fctx.fillRect(-16, -60, 12, 8);
+        fctx.fillRect(4, -60, 12, 8);
+        const armSwing = Math.sin(t * 3.1) * 26;
+        fctx.fillStyle = '#e5dec9';
+        fctx.fillRect(-66, 8 + armSwing * 0.25, 20, 145);
+        fctx.fillRect(46, 8 - armSwing * 0.25, 20, 145);
+        fctx.restore();
+
+        // Anime survivor
+        const survX = WIDTH / 2 + (st.survX || -0.3) * 170 - 110;
+        const survY = 1040 - Math.abs(walk) * 14;
+        fctx.save();
+        fctx.translate(survX, survY);
+        fctx.fillStyle = '#1e2433';
+        fctx.fillRect(-34, 110, 26, 85);
+        fctx.fillRect(8, 110, 26, 85);
+        fctx.fillStyle = '#2563eb';
+        fctx.fillRect(-44, 0, 88, 115);
+        fctx.fillStyle = '#e11d48';
+        fctx.fillRect(-48, -10, 96, 22);
+        fctx.fillStyle = '#f7cfa9';
+        fctx.fillRect(-38, -92, 76, 78);
+        fctx.fillStyle = '#1e293b';
+        fctx.fillRect(-42, -104, 84, 28);
+        fctx.fillStyle = '#ffffff';
+        fctx.fillRect(-22, -62, 16, 16);
+        fctx.fillRect(6, -62, 16, 16);
+        fctx.fillStyle = '#0f172a';
+        fctx.fillRect(-17, -58, 8, 8);
+        fctx.fillRect(11, -58, 8, 8);
+        fctx.restore();
+      }
 
       function formatClock(sec) {
         const s = Math.max(0, Math.min(DURATION, Math.floor(sec)));
@@ -413,7 +490,6 @@
         subText.textContent = st.subtitle;
         flashEl.style.opacity = String(st.flashOpacity || 0);
 
-        // Flickering overhead lighting
         const flicker = st.neonFlicker !== undefined ? st.neonFlicker : 1.0;
         neonBars.forEach((bar, i) => {
           const wave = 0.75 + 0.25 * Math.sin(clampedT * 9.0 + i * 1.7);
@@ -423,11 +499,9 @@
         keyLight.intensity = 1.45 + 0.65 * flicker;
         alertLight.intensity = 1.6 + 1.4 * Math.abs(Math.sin(clampedT * 4.5));
 
-        // Phantom exit sign recedes deeper into the endless aisle
         exitSign.position.z = st.exitZ;
         exitSign.position.x = Math.sin(clampedT * 1.4) * 1.4;
 
-        // Survivor natural walk, breathing & head look-around
         const walk = Math.sin(clampedT * (st.survSpeed || 6.5));
         survivor.position.x = st.survX;
         survivor.position.z = st.survZ;
@@ -441,7 +515,6 @@
         survHeadGroup.rotation.x = Math.sin(clampedT * 3.7) * 0.09;
         survMouth.scale.y = st.survMouthScale || 1.0;
 
-        // SCP-3008-B uncanny stalker stride & head tilt
         const stalk = Math.sin(clampedT * 4.4 + 0.8);
         entity.position.x = st.entX;
         entity.position.z = st.entZ;
@@ -458,7 +531,15 @@
         camera.position.set(st.camPos[0], st.camPos[1], st.camPos[2]);
         camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
 
-        renderer.render(scene, camera);
+        if (glAvailable && renderer) {
+          renderer.render(scene, camera);
+          if (renderer.domElement) {
+            renderer.domElement.style.display = 'block';
+          }
+          fallbackCanvas.style.display = 'none';
+        } else {
+          renderSoftwareFallback(clampedT, st, walk, stalk, flicker);
+        }
       };
 
       const params = new URLSearchParams(window.location.search);
