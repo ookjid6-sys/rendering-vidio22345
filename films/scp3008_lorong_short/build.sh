@@ -41,10 +41,10 @@ const overlaysDir = process.argv[2];
 const converterBin = process.argv[3];
 
 const acts = [
-  { id: 'act1', badge: 'ACT I · LORONG TAK BERUJUNG', role: 'LOG AGEN', sub: 'Pintu keluar yang tadi terlihat kini menjauh di balik rak-rak tinggi.' },
-  { id: 'act2', badge: 'ACT II · BAYANGAN DI BALIK RAK', role: 'PENYINTAS', sub: 'Ada sosok jangkung berdiri diam... lalu mulai melangkah saat lampu mati.' },
-  { id: 'act3', badge: 'ACT III · KEJAR-KEJARAN DI LORONG', role: 'LOG AGEN', sub: 'Saat lampu menyala lagi, jaraknya makin dekat tanpa suara langkah kaki.' },
-  { id: 'act4', badge: 'ACT IV · WAKTU TUTUP TOKO', role: 'SCP-3008-B', sub: 'Toko telah tutup. Silakan tinggalkan area... jika kamu bisa menemukan pintunya.' }
+  { id: 'scene1', badge: 'SCENE 1 · LORONG SHOWROOM TAK BERUJUNG', role: 'CATATAN PENYINTAS', sub: 'Aku masuk mencari pintu keluar, tapi lorong ini terus menyambung ke dalam kabut.' },
+  { id: 'scene2', badge: 'SCENE 2 · SAAT LAMPU MEREDUP', role: 'PENYINTAS', sub: 'Para pegawai di antara meja dan rak mulai berubah saat lampu toko meredup.' },
+  { id: 'scene3', badge: 'SCENE 3 · TEROR MALAM HARI', role: 'CATATAN PENYINTAS', sub: 'Mereka tidak lagi berbicara—hanya mengejar dalam gelap di balik rak dan meja.' },
+  { id: 'scene4', badge: 'SCENE 4 · TOKO TELAH TUTUP', role: 'SCP-3008-1', sub: 'Toko telah tutup. Silakan tinggalkan area... jika kamu bisa menemukan jalan keluarnya.' }
 ];
 
 function escapeXml(str) {
@@ -128,7 +128,6 @@ server.listen(0, '127.0.0.1', () => {
   const baseUrl = `http://127.0.0.1:${port}/index.html`;
   let okCount = 0;
 
-  // Step 1: WebGL & scene initialization probe at t=0
   let sceneVerified = false;
   for (let attempt = 0; attempt < 3 && !sceneVerified; attempt++) {
     try {
@@ -160,7 +159,6 @@ server.listen(0, '127.0.0.1', () => {
     }
   }
 
-  // Step 2: Deterministic frame-by-frame capture for full 80s timeline
   for (let i = 0; i < totalFrames; i++) {
     if (Date.now() - startTime > maxTotalMs) {
       console.error(`Capture time guard reached at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
