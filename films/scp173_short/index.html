@@ -3,122 +3,450 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SCP-173: Jangan Berkedip</title>
+<title>SCP-173: Jangan Berkedip (3D Cartoon Short)</title>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
+  html, body {
     width: 1080px;
     height: 1920px;
-    background: #09090b;
-    color: #fff;
-    font-family: Arial, sans-serif;
     overflow: hidden;
-    position: relative;
+    background: #07080d;
+    font-family: 'Segoe UI', Arial, sans-serif;
   }
-  .chamber {
+  #canvas-wrap {
     position: absolute;
-    width: 100%; height: 100%;
-    background: radial-gradient(circle at center, #1c1d24 0%, #050508 85%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
   }
-  .scp173-statue {
-    width: 280px;
-    height: 600px;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .head {
-    width: 180px;
-    height: 220px;
-    background: #d8ceb9;
-    border-radius: 45%;
-    position: relative;
-    box-shadow: inset -10px -10px 30px #8c826f;
-  }
-  .face-paint {
-    width: 40px; height: 40px;
-    background: #a32a2a;
-    border-radius: 50%;
+  #blink-lid {
     position: absolute;
-    top: 60px; left: 40px;
-    box-shadow: 60px 0 0 #2a5aa3, 30px 40px 0 #a32a2a;
-  }
-  .torso {
-    width: 220px; height: 350px;
-    background: #c2b7a0;
-    border-radius: 20px;
-    margin-top: -20px;
-  }
-  .overlay-blink {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: #000;
+    inset: 0;
+    background: #000000;
     opacity: 0;
-    z-index: 50;
-    transition: opacity 0.1s ease;
+    pointer-events: none;
+    z-index: 15;
   }
-  .caption-box {
+  #hud-top {
     position: absolute;
-    bottom: 200px;
-    width: 85%;
-    background: rgba(15, 15, 20, 0.9);
-    border: 3px solid #ff2222;
-    padding: 30px;
-    border-radius: 15px;
-    text-align: center;
-    z-index: 100;
+    top: 90px;
+    left: 60px;
+    right: 60px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: rgba(12, 14, 22, 0.72);
+    border-left: 6px solid #ff3b3b;
+    border-radius: 12px;
+    color: #f4f6fb;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 1px;
   }
-  .caption-title { font-size: 40px; color: #ff3333; font-weight: 900; margin-bottom: 10px; }
-  .caption-text { font-size: 32px; color: #ffffff; line-height: 1.3; }
+  #subtitle-box {
+    position: absolute;
+    bottom: 360px;
+    left: 70px;
+    right: 70px;
+    z-index: 25;
+    background: rgba(10, 12, 20, 0.84);
+    border: 2px solid rgba(255, 80, 80, 0.75);
+    border-radius: 22px;
+    padding: 28px 34px;
+    text-align: center;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+  }
+  #sub-role {
+    font-size: 23px;
+    font-weight: 800;
+    color: #ff5c5c;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  #sub-text {
+    font-size: 36px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: #ffffff;
+  }
 </style>
 </head>
 <body>
+  <div id="canvas-wrap"></div>
+  <div id="blink-lid"></div>
 
-<div class="overlay-blink" id="blink"></div>
-
-<div class="chamber">
-  <div class="scp173-statue" id="statue">
-    <div class="head">
-      <div class="face-paint"></div>
-    </div>
-    <div class="torso"></div>
+  <div id="hud-top">
+    <span id="scene-badge">SCENE 01 · GUDANG GELAP</span>
+    <span id="eye-status">KONTAK MATA: AKTIF</span>
   </div>
-</div>
 
-<div class="caption-box">
-  <div class="caption-title" id="cap-title">SCP-173: THE SCULPTURE</div>
-  <div class="caption-text" id="cap-text">Petugas kebersihan memasuki ruang penahanan SCP-173...</div>
-</div>
+  <div id="subtitle-box">
+    <div id="sub-role">NARATOR</div>
+    <div id="sub-text">Seorang petugas menyusuri gudang tua yang remang dan menemukan pintu baja misterius.</div>
+  </div>
 
-<script>
-  const blink = document.getElementById('blink');
-  const statue = document.getElementById('statue');
-  const capTitle = document.getElementById('cap-title');
-  const capText = document.getElementById('cap-text');
+  <script src="./timeline.js"></script>
+  <script>
+    (function () {
+      const WIDTH = 1080;
+      const HEIGHT = 1920;
 
-  setTimeout(() => {
-    capTitle.innerText = "PERINGATAN!";
-    capText.innerText = "Tetap pertahankan kontak mata! JANGAN BERKEDIP!";
-  }, 3000);
+      const wrap = document.getElementById('canvas-wrap');
+      const blinkLid = document.getElementById('blink-lid');
+      const sceneBadge = document.getElementById('scene-badge');
+      const eyeStatus = document.getElementById('eye-status');
+      const subRole = document.getElementById('sub-role');
+      const subText = document.getElementById('sub-text');
 
-  // Blink effect at 6s
-  setTimeout(() => {
-    blink.style.opacity = '1';
-    capTitle.innerText = "*KEDIPAN MATA*";
-    capText.innerText = "...";
-  }, 6000);
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setSize(WIDTH, HEIGHT);
+      renderer.setPixelRatio(1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.25;
+      wrap.appendChild(renderer.domElement);
 
-  setTimeout(() => {
-    statue.style.transform = 'scale(1.8) translateY(80px)';
-    blink.style.opacity = '0';
-    capTitle.innerText = "TERLALU LATE!";
-    capText.innerText = "Dalam fraksi detik saat matamu terpejam, SCP-173 mematahkan lehermu!";
-  }, 6300);
-</script>
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x141824);
+      scene.fog = new THREE.FogExp2(0x141824, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(48, WIDTH / HEIGHT, 0.1, 100);
+      camera.position.set(0, 2.2, 8.5);
+      camera.lookAt(0, 1.5, 0);
+
+      // Lighting setup (bright enough so 3D shapes, shadows, and characters are clearly visible)
+      const hemiLight = new THREE.HemisphereLight(0x9cb4e8, 0x2b2420, 1.45);
+      hemiLight.position.set(0, 12, 0);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff1d6, 2.1);
+      dirLight.position.set(4.5, 9.5, 6.5);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.camera.near = 1;
+      dirLight.shadow.camera.far = 28;
+      const d = 8;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.PointLight(0xff4d4d, 3.2, 16);
+      rimLight.position.set(-2.5, 2.4, 2.5);
+      scene.add(rimLight);
+
+      const flashLight = new THREE.SpotLight(0xfff7e0, 5.5, 22, Math.PI / 5, 0.45, 1.2);
+      flashLight.position.set(0, 2.1, 6.2);
+      flashLight.castShadow = true;
+      scene.add(flashLight);
+      scene.add(flashLight.target);
+
+      // Materials (stylized 3D cartoon / toon-like roughness)
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3d, roughness: 0.85, metalness: 0.1 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e2330, roughness: 0.9, metalness: 0.05 });
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0x6e4f32, roughness: 0.75 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x465066, roughness: 0.45, metalness: 0.55 });
+      const dangerMat = new THREE.MeshStandardMaterial({ color: 0xd9383a, roughness: 0.4, emissive: 0x380808 });
+
+      const guardSuitMat = new THREE.MeshStandardMaterial({ color: 0x2d6cdf, roughness: 0.55 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf2c29b, roughness: 0.6 });
+      const visorMat = new THREE.MeshStandardMaterial({ color: 0x181c26, roughness: 0.2, metalness: 0.7 });
+
+      const concreteMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.72 });
+      const redPaintMat = new THREE.MeshStandardMaterial({ color: 0xc92a2a, roughness: 0.5 });
+      const bluePaintMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.5 });
+      const mouthMat = new THREE.MeshStandardMaterial({ color: 0x240707, roughness: 0.8 });
+
+      // Environment: Warehouse floor, walls, crates, and secret containment door
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 22), floorMat);
+      floor.position.set(0, -0.2, -2);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 0.5), wallMat);
+      backWall.position.set(0, 3.8, -8.5);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 22), wallMat);
+      leftWall.position.set(-7.5, 3.8, -2);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 22), wallMat);
+      rightWall.position.set(7.5, 3.8, -2);
+      scene.add(rightWall);
+
+      // Crates in the warehouse
+      const crate1 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), crateMat);
+      crate1.position.set(-4.2, 0.9, -3.5);
+      crate1.castShadow = true;
+      crate1.receiveShadow = true;
+      scene.add(crate1);
+
+      const crate2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), crateMat);
+      crate2.position.set(-3.9, 2.5, -3.6);
+      crate2.rotation.y = 0.35;
+      crate2.castShadow = true;
+      scene.add(crate2);
+
+      const crate3 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.5, 1.6), crateMat);
+      crate3.position.set(4.1, 0.75, -2.5);
+      crate3.castShadow = true;
+      crate3.receiveShadow = true;
+      scene.add(crate3);
+
+      // Secret Door Group
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(0, 0, -8.1);
+      scene.add(doorPivot);
+
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.4, 0.35), dangerMat);
+      doorFrame.position.set(0, 2.2, -0.05);
+      scene.add(doorFrame);
+
+      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.9, 0.25), doorMat);
+      doorPanel.position.set(1.3, 1.95, 0);
+      doorPanel.castShadow = true;
+      doorPivot.add(doorPanel);
+      doorPivot.position.set(-1.3, 0, -8.1);
+
+      // Character 1: Expressive 3D Cartoon Explorer / Guard (with head, eyes, brows, mouth, limbs)
+      const explorer = new THREE.Group();
+      explorer.position.set(0, 0, 4.2);
+      scene.add(explorer);
+
+      const expTorso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 0.65), guardSuitMat);
+      expTorso.position.set(0, 1.35, 0);
+      expTorso.castShadow = true;
+      explorer.add(expTorso);
+
+      const expHeadGroup = new THREE.Group();
+      expHeadGroup.position.set(0, 2.45, 0);
+      explorer.add(expHeadGroup);
+
+      const expHead = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.92), skinMat);
+      expHead.castShadow = true;
+      expHeadGroup.add(expHead);
+
+      const expHelmet = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.42, 1.0), visorMat);
+      expHelmet.position.set(0, 0.34, 0);
+      expHeadGroup.add(expHelmet);
+
+      // Eyes, pupils, eyebrows, and mouth on explorer
+      const eyeWhiteGeo = new THREE.BoxGeometry(0.22, 0.22, 0.08);
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pupilGeo = new THREE.BoxGeometry(0.11, 0.11, 0.1);
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+
+      const expEyeL = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+      expEyeL.position.set(-0.22, 0.04, 0.47);
+      const expEyeR = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+      expEyeR.position.set(0.22, 0.04, 0.47);
+
+      const expPupilL = new THREE.Mesh(pupilGeo, pupilMat);
+      expPupilL.position.set(-0.22, 0.04, 0.5);
+      const expPupilR = new THREE.Mesh(pupilGeo, pupilMat);
+      expPupilR.position.set(0.22, 0.04, 0.5);
+
+      const browGeo = new THREE.BoxGeometry(0.26, 0.07, 0.09);
+      const browMat = new THREE.MeshBasicMaterial({ color: 0x2b1b12 });
+      const expBrowL = new THREE.Mesh(browGeo, browMat);
+      expBrowL.position.set(-0.22, 0.22, 0.48);
+      const expBrowR = new THREE.Mesh(browGeo, browMat);
+      expBrowR.position.set(0.22, 0.22, 0.48);
+
+      const expMouth = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.09), mouthMat);
+      expMouth.position.set(0, -0.24, 0.47);
+
+      expHeadGroup.add(expEyeL, expEyeR, expPupilL, expPupilR, expBrowL, expBrowR, expMouth);
+
+      // Explorer arms & legs
+      const armGeo = new THREE.BoxGeometry(0.32, 1.05, 0.34);
+      const expArmLPivot = new THREE.Group();
+      expArmLPivot.position.set(-0.72, 1.88, 0);
+      const expArmL = new THREE.Mesh(armGeo, guardSuitMat);
+      expArmL.position.set(0, -0.45, 0);
+      expArmL.castShadow = true;
+      expArmLPivot.add(expArmL);
+
+      const expArmRPivot = new THREE.Group();
+      expArmRPivot.position.set(0.72, 1.88, 0);
+      const expArmR = new THREE.Mesh(armGeo, guardSuitMat);
+      expArmR.position.set(0, -0.45, 0);
+      expArmR.castShadow = true;
+      expArmRPivot.add(expArmR);
+
+      const legGeo = new THREE.BoxGeometry(0.38, 0.75, 0.4);
+      const expLegLPivot = new THREE.Group();
+      expLegLPivot.position.set(-0.28, 0.68, 0);
+      const expLegL = new THREE.Mesh(legGeo, visorMat);
+      expLegL.position.set(0, -0.35, 0);
+      expLegL.castShadow = true;
+      expLegLPivot.add(expLegL);
+
+      const expLegRPivot = new THREE.Group();
+      expLegRPivot.position.set(0.28, 0.68, 0);
+      const expLegR = new THREE.Mesh(legGeo, visorMat);
+      expLegR.position.set(0, -0.35, 0);
+      expLegR.castShadow = true;
+      expLegRPivot.add(expLegR);
+
+      explorer.add(expArmLPivot, expArmRPivot, expLegLPivot, expLegRPivot);
+
+      // Character 2: SCP-173 Stylized 3D Sculpture (head with painted face, eyes, wide mouth, tall torso, long limbs)
+      const scp173 = new THREE.Group();
+      scp173.position.set(0, 0, -5.2);
+      scene.add(scp173);
+
+      const scpTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 2.2, 16), concreteMat);
+      scpTorso.position.set(0, 1.45, 0);
+      scpTorso.castShadow = true;
+      scp173.add(scpTorso);
+
+      const scpHeadGroup = new THREE.Group();
+      scpHeadGroup.position.set(0, 3.05, 0.08);
+      scp173.add(scpHeadGroup);
+
+      const scpHead = new THREE.Mesh(new THREE.SphereGeometry(0.58, 20, 18), concreteMat);
+      scpHead.scale.set(0.95, 1.15, 0.95);
+      scpHead.castShadow = true;
+      scpHeadGroup.add(scpHead);
+
+      // Red & blue painted cheeks + expressive eyes & screaming mouth
+      const cheekRedL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), redPaintMat);
+      cheekRedL.position.set(-0.26, 0.06, 0.46);
+      const cheekBlueR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), bluePaintMat);
+      cheekBlueR.position.set(0.26, 0.06, 0.46);
+      const chinRed = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), redPaintMat);
+      chinRed.position.set(0, -0.34, 0.45);
+
+      const scpEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.08), eyeWhiteMat);
+      scpEyeL.position.set(-0.2, 0.14, 0.52);
+      const scpEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.08), eyeWhiteMat);
+      scpEyeR.position.set(0.2, 0.14, 0.52);
+      const scpPupilL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.1), mouthMat);
+      scpPupilL.position.set(-0.2, 0.14, 0.55);
+      const scpPupilR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.1), mouthMat);
+      scpPupilR.position.set(0.2, 0.14, 0.55);
+
+      const scpMouth = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.1), mouthMat);
+      scpMouth.position.set(0, -0.14, 0.52);
+
+      scpHeadGroup.add(cheekRedL, cheekBlueR, chinRed, scpEyeL, scpEyeR, scpPupilL, scpPupilR, scpMouth);
+
+      const scpArmGeo = new THREE.CylinderGeometry(0.15, 0.12, 1.75, 12);
+      const scpArmLPivot = new THREE.Group();
+      scpArmLPivot.position.set(-0.66, 2.35, 0);
+      const scpArmL = new THREE.Mesh(scpArmGeo, concreteMat);
+      scpArmL.position.set(0, -0.8, 0);
+      scpArmL.castShadow = true;
+      scpArmLPivot.add(scpArmL);
+
+      const scpArmRPivot = new THREE.Group();
+      scpArmRPivot.position.set(0.66, 2.35, 0);
+      const scpArmR = new THREE.Mesh(scpArmGeo, concreteMat);
+      scpArmR.position.set(0, -0.8, 0);
+      scpArmR.castShadow = true;
+      scpArmRPivot.add(scpArmR);
+
+      const scpLegGeo = new THREE.CylinderGeometry(0.19, 0.15, 0.9, 12);
+      const scpLegL = new THREE.Mesh(scpLegGeo, concreteMat);
+      scpLegL.position.set(-0.28, 0.45, 0);
+      scpLegL.castShadow = true;
+      const scpLegR = new THREE.Mesh(scpLegGeo, concreteMat);
+      scpLegR.position.set(0.28, 0.45, 0);
+      scpLegR.castShadow = true;
+
+      scp173.add(scpArmLPivot, scpArmRPivot, scpLegL, scpLegR);
+
+      // Expose deterministic render hook for headless capture or live animation
+      window.__renderAtTime = function (t) {
+        const clampedT = Math.max(0, Math.min(12, t));
+        const state = (window.TL && typeof window.TL.getState === 'function')
+          ? window.TL.getState(clampedT)
+          : {
+              badge: 'SCENE 01 · GUDANG GELAP',
+              eyeStatus: 'KONTAK MATA: AKTIF',
+              role: 'NARATOR',
+              subtitle: 'Seorang petugas menyusuri gudang tua yang remang dan menemukan pintu baja misterius.',
+              doorAngle: 0,
+              explorerZ: 4.2,
+              explorerYaw: 0,
+              scpZ: -5.2,
+              scpYaw: 0,
+              scpScale: 1,
+              blinkOpacity: 0,
+              mouthScaleY: 1,
+              camPos: [0, 2.3, 8.8],
+              camLook: [0, 1.6, -1.5]
+            };
+
+        sceneBadge.textContent = state.badge;
+        eyeStatus.textContent = state.eyeStatus;
+        subRole.textContent = state.role;
+        subText.textContent = state.subtitle;
+        blinkLid.style.opacity = String(state.blinkOpacity);
+
+        // Door swing
+        doorPivot.rotation.y = state.doorAngle;
+
+        // Explorer walk & expressive motion
+        const walkCycle = Math.sin(clampedT * 6.5);
+        explorer.position.z = state.explorerZ;
+        explorer.position.y = Math.abs(walkCycle) * 0.08;
+        explorer.rotation.y = state.explorerYaw;
+        expLegLPivot.rotation.x = walkCycle * 0.55;
+        expLegRPivot.rotation.x = -walkCycle * 0.55;
+        expArmLPivot.rotation.x = -walkCycle * 0.45;
+        expArmRPivot.rotation.x = walkCycle * 0.45;
+        expHeadGroup.rotation.y = Math.sin(clampedT * 2.2) * 0.25;
+        expHeadGroup.rotation.x = Math.sin(clampedT * 3.5) * 0.08;
+
+        // SCP-173 motion (moves only when blink or high-speed dash triggers)
+        scp173.position.z = state.scpZ;
+        scp173.rotation.y = state.scpYaw;
+        scp173.scale.setScalar(state.scpScale);
+        scpMouth.scale.y = state.mouthScaleY;
+        scpArmLPivot.rotation.z = 0.22 + Math.sin(clampedT * 8.0) * 0.05;
+        scpArmRPivot.rotation.z = -0.22 - Math.sin(clampedT * 8.0) * 0.05;
+
+        // Spotlight targets SCP-173
+        flashLight.target.position.set(scp173.position.x, 2.2, scp173.position.z);
+        flashLight.target.updateMatrixWorld();
+
+        // Cinematic camera movement
+        camera.position.set(state.camPos[0], state.camPos[1], state.camPos[2]);
+        camera.lookAt(state.camLook[0], state.camLook[1], state.camLook[2]);
+
+        renderer.render(scene, camera);
+      };
+
+      // Initial render at t = 0
+      window.__renderAtTime(0);
+
+      // Also run live requestAnimationFrame when viewed interactively
+      let startTime = null;
+      function animate(now) {
+        if (!startTime) startTime = now;
+        const elapsed = ((now - startTime) / 1000) % 12;
+        if (!window.__MANUAL_TIME_CONTROL) {
+          window.__renderAtTime(elapsed);
+        }
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    })();
+  </script>
 </body>
 </html>
