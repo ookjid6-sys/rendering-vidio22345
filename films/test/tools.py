@@ -13,7 +13,7 @@ from scipy.io import wavfile
 SR = 44100
 CMD = sys.argv[1] if len(sys.argv) > 1 else 'mix'
 HERE = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
-VOICE_DIR = os.path.join(HERE, 'out', 'voice')
+VOICE_DIR = os.path.join(HERE, 'vo')
 os.makedirs(VOICE_DIR, exist_ok=True)
 
 
@@ -31,8 +31,8 @@ rng = np.random.default_rng(1234)
 
 # ------------------------------------------------------------------ voice
 def find_wav(i):
-    c = sorted(glob.glob(os.path.join(VOICE_DIR, '**', '*%s*.wav' % i), recursive=True))
-    return c[0] if c else None
+    p = os.path.join(VOICE_DIR, str(i) + '.wav')
+    return p if os.path.isfile(p) else None
 
 
 def read_wav(p):
@@ -78,19 +78,9 @@ if CMD == 'lines':
     sys.exit(0)
 
 if CMD == 'tts':
-    from kokoro_onnx import Kokoro
-    roots = [os.path.abspath(os.path.join(HERE, '..', '..')), os.path.expanduser('~')]
-    models, voices = [], []
-    for r in roots:
-        models += glob.glob(r + '/**/kokoro*.onnx', recursive=True)
-        voices += glob.glob(r + '/**/voices*.bin', recursive=True) + glob.glob(r + '/**/voices*.npz', recursive=True)
-    print('model:', models[:1], 'voices:', voices[:1])
-    k = Kokoro(models[0], voices[0])
-    for l in TL['lines']:
-        s, sr = k.create(l['text'], voice=l['voice'], speed=l['speed'], lang='en-us')
-        wavfile.write(os.path.join(VOICE_DIR, l['id'] + '.wav'), sr, np.asarray(s, dtype=np.float32))
-        print('tts ok', l['id'], len(s) / sr)
-    sys.exit(0)
+    print('TTS dinonaktifkan.')
+    print('Gunakan audio WAV dari Google AI Studio di folder vo/')
+    sys.exit(1)
 
 if CMD == 'cues':
     cues = {}
