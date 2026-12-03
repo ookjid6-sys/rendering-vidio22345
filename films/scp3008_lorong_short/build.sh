@@ -10,13 +10,13 @@ mkdir -p "$OUT_DIR" "$FRAMES_DIR" "$OVERLAYS_DIR"
 
 echo "=== Lemo Opuscar True 3D WebGL Build: $PROJECT_NAME ==="
 
-# Duration in seconds (60-120s range for YouTube Shorts; default 80s)
+# Duration in seconds (default 80s for 9:16 vertical short; no TTS)
 DURATION="${DURATION_SEC:-80}"
 FPS="${FPS_SEC:-12}"
 WIDTH=1080
 HEIGHT=1920
 
-# External audio track (no TTS): use user audio if present, otherwise silent track matching DURATION
+# External audio track (no TTS): use user audio file if provided, else silent PCM track matching DURATION
 EXT_AUDIO=""
 for cand in "$HERE/audio.wav" "$HERE/audio.mp3" "$HERE/audio.m4a" "$HERE/audio.ogg"; do
   if [ -f "$cand" ] && [ -s "$cand" ]; then
@@ -41,10 +41,10 @@ const overlaysDir = process.argv[2];
 const converterBin = process.argv[3];
 
 const acts = [
-  { id: 'babak1', badge: 'BABAK 1 · LORONG TANPA UJUNG', role: 'CATATAN PENYINTAS', sub: 'Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.' },
-  { id: 'babak2', badge: 'BABAK 2 · PEGAWAI BERUBAH SAAT MALAM', role: 'PENYINTAS', sub: 'Saat lampu meredup, para pegawai mulai berubah dan menggerakkan anggota tubuh mengerikan.' },
-  { id: 'babak3', badge: 'BABAK 3 · KEJAR-KEJARAN DI LORONG', role: 'CATATAN PENYINTAS', sub: 'Aku berlari melewati meja dan rak, tapi bayangannya merayap tepat di belakangku.' },
-  { id: 'babak4', badge: 'BABAK 4 · WAKTU TUTUP TOKO', role: 'SCP-3008-1', sub: 'Toko telah tutup... dan kamu tidak pernah benar-benar keluar dari sini.' }
+  { id: 'babak1', badge: 'LORONG TANPA UJUNG · BABAK 1', role: 'CATATAN PENYINTAS', sub: 'Pintu keluar toko terlihat di ujung lorong, namun jaraknya tak pernah berkurang.' },
+  { id: 'babak2', badge: 'LORONG TANPA UJUNG · BABAK 2', role: 'PENYINTAS', sub: 'Saat lampu meredup, para pegawai mulai berubah dan menggerakkan kaki mengerikan.' },
+  { id: 'babak3', badge: 'LORONG TANPA UJUNG · BABAK 3', role: 'CATATAN PENYINTAS', sub: 'Aku berlari di sela meja dan rak, sementara entitas itu merayap mendekat.' },
+  { id: 'babak4', badge: 'LORONG TANPA UJUNG · BABAK 4', role: 'SCP-3008-1', sub: 'Toko telah tutup... dan kamu tidak pernah benar-benar keluar dari sini.' }
 ];
 
 function escapeXml(str) {
