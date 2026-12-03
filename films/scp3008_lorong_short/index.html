@@ -3,16 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SCP-3008: Lorong Tanpa Ujung (Stylized 3D Horror Short)</title>
+<title>Lorong Tanpa Ujung — SCP-3008 Cinematic 3D Animation</title>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: #060a12;
-    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #050811;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     user-select: none;
   }
   #canvas-wrap {
@@ -21,48 +22,55 @@
     width: 1080px;
     height: 1920px;
   }
-  #hud-top {
+  #vignette-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    background: radial-gradient(circle at 50% 46%, rgba(0, 0, 0, 0) 44%, rgba(3, 6, 14, 0.72) 100%);
+  }
+  #hud-header {
     position: absolute;
     top: 84px;
-    left: 54px;
-    right: 54px;
+    left: 52px;
+    right: 52px;
     z-index: 20;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 18px 26px;
     border-radius: 16px;
-    background: rgba(8, 13, 24, 0.78);
+    background: rgba(7, 12, 24, 0.78);
     border-left: 6px solid #38bdf8;
     border-bottom: 1px solid rgba(148, 163, 184, 0.24);
     color: #f8fafc;
-    font-size: 23px;
+    font-size: 22px;
     font-weight: 700;
     letter-spacing: 1px;
   }
-  #subtitle-box {
+  #caption-card {
     position: absolute;
-    bottom: 345px;
-    left: 64px;
-    right: 64px;
+    bottom: 340px;
+    left: 62px;
+    right: 62px;
     z-index: 25;
     padding: 26px 34px;
     border-radius: 22px;
-    background: rgba(8, 13, 24, 0.84);
-    border: 1.5px solid rgba(125, 211, 252, 0.45);
+    background: rgba(7, 12, 24, 0.85);
+    border: 1.5px solid rgba(125, 211, 252, 0.42);
     text-align: center;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
   }
-  #sub-role {
-    font-size: 21px;
+  #caption-tag {
+    font-size: 20px;
     font-weight: 800;
     color: #7dd3fc;
     letter-spacing: 2.2px;
     text-transform: uppercase;
     margin-bottom: 8px;
   }
-  #sub-text {
-    font-size: 33px;
+  #caption-line {
+    font-size: 32px;
     font-weight: 700;
     line-height: 1.35;
     color: #ffffff;
@@ -71,15 +79,16 @@
 </head>
 <body>
   <div id="canvas-wrap"></div>
+  <div id="vignette-layer"></div>
 
-  <div id="hud-top">
-    <span id="scene-badge">BABAK 1 · LORONG TANPA UJUNG</span>
-    <span id="clock-badge">00:00 / 01:20</span>
+  <div id="hud-header">
+    <span id="hud-act">LORONG TANPA UJUNG · BABAK 1</span>
+    <span id="hud-time">00:00 / 01:20</span>
   </div>
 
-  <div id="subtitle-box">
-    <div id="sub-role">CATATAN PENYINTAS</div>
-    <div id="sub-text">Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.</div>
+  <div id="caption-card">
+    <div id="caption-tag">CATATAN PENYINTAS</div>
+    <div id="caption-line">Pintu keluar toko terlihat di ujung lorong, namun jaraknya tak pernah berkurang.</div>
   </div>
 
   <script src="./timeline.js"></script>
@@ -90,10 +99,10 @@
       const DURATION = (window.TL && window.TL.duration) || 80;
 
       const wrap = document.getElementById('canvas-wrap');
-      const sceneBadge = document.getElementById('scene-badge');
-      const clockBadge = document.getElementById('clock-badge');
-      const subRole = document.getElementById('sub-role');
-      const subText = document.getElementById('sub-text');
+      const hudAct = document.getElementById('hud-act');
+      const hudTime = document.getElementById('hud-time');
+      const captionTag = document.getElementById('caption-tag');
+      const captionLine = document.getElementById('caption-line');
 
       window.__WEBGL_ERRORS = [];
       window.__CONTEXT_LOST = false;
@@ -124,7 +133,7 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.3;
+      renderer.toneMappingExposure = 1.32;
       wrap.appendChild(renderer.domElement);
 
       renderer.domElement.width = WIDTH;
@@ -164,88 +173,128 @@
         window.__WEBGL_ERRORS.push('WEBGL_debug_renderer_info check failed: ' + e.message);
       }
 
-      // Procedural surface textures for glossy + matte stylized 3D look
-      function makeGlossyTileTexture() {
-        const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 256;
-        const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 256, 256);
-        grad.addColorStop(0, '#31415c');
-        grad.addColorStop(0.5, '#263349');
-        grad.addColorStop(1, '#1b2537');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = '#121926';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(2, 2, 124, 124);
-        ctx.strokeRect(130, 2, 124, 124);
-        ctx.strokeRect(2, 130, 124, 124);
-        ctx.strokeRect(130, 130, 124, 124);
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.08)';
-        ctx.fillRect(10, 10, 62, 18);
-        ctx.fillRect(138, 138, 62, 18);
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(10, 24);
-        tex.needsUpdate = true;
-        return tex;
+      // Procedural PBR textures (color + bump/roughness detail)
+      function makeTileMaps() {
+        const colorCanvas = document.createElement('canvas');
+        colorCanvas.width = 256;
+        colorCanvas.height = 256;
+        const cctx = colorCanvas.getContext('2d');
+        const grad = cctx.createLinearGradient(0, 0, 256, 256);
+        grad.addColorStop(0, '#364966');
+        grad.addColorStop(0.5, '#26344a');
+        grad.addColorStop(1, '#1a2436');
+        cctx.fillStyle = grad;
+        cctx.fillRect(0, 0, 256, 256);
+
+        const bumpCanvas = document.createElement('canvas');
+        bumpCanvas.width = 256;
+        bumpCanvas.height = 256;
+        const bctx = bumpCanvas.getContext('2d');
+        bctx.fillStyle = '#9b9b9b';
+        bctx.fillRect(0, 0, 256, 256);
+
+        const quads = [[2, 2, 124, 124], [130, 2, 124, 124], [2, 130, 124, 124], [130, 130, 124, 124]];
+        for (const [x, y, w, h] of quads) {
+          cctx.strokeStyle = '#111827';
+          cctx.lineWidth = 4;
+          cctx.strokeRect(x, y, w, h);
+          cctx.fillStyle = 'rgba(224, 242, 254, 0.08)';
+          cctx.fillRect(x + 10, y + 10, 56, 14);
+
+          bctx.strokeStyle = '#363636';
+          bctx.lineWidth = 5;
+          bctx.strokeRect(x, y, w, h);
+          bctx.fillStyle = '#b8b8b8';
+          bctx.fillRect(x + 12, y + 12, 52, 12);
+        }
+
+        const map = new THREE.CanvasTexture(colorCanvas);
+        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(10, 24);
+        map.needsUpdate = true;
+
+        const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+        bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+        bumpMap.repeat.set(10, 24);
+        bumpMap.needsUpdate = true;
+        return { map, bumpMap };
       }
 
-      function makeWoodGrainTexture() {
+      function makeBirchWoodMaps() {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#966b47';
+        ctx.fillStyle = '#9c6f49';
         ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = '#634227';
-        ctx.lineWidth = 3;
-        for (let y = 12; y < 256; y += 18) {
+        for (let y = 10; y < 256; y += 16) {
+          ctx.strokeStyle = (y % 32 === 0) ? '#5b3c22' : '#7a5232';
+          ctx.lineWidth = 2.6;
           ctx.beginPath();
           ctx.moveTo(0, y);
           ctx.bezierCurveTo(85, y - 6, 170, y + 6, 256, y);
           ctx.stroke();
         }
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(2, 2);
-        tex.needsUpdate = true;
-        return tex;
+        const map = new THREE.CanvasTexture(c);
+        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(2, 2);
+        map.needsUpdate = true;
+        return map;
       }
 
-      function makeFabricTexture(baseHex, highlightRgba) {
+      function makeWeaveTexture(baseHex, accentRgba) {
         const c = document.createElement('canvas');
         c.width = 128;
         c.height = 128;
         const ctx = c.getContext('2d');
         ctx.fillStyle = baseHex;
         ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = highlightRgba;
-        for (let y = 0; y < 128; y += 8) {
-          ctx.fillRect(0, y, 128, 2);
+        ctx.fillStyle = accentRgba;
+        for (let i = 0; i < 128; i += 8) {
+          ctx.fillRect(i, 0, 2, 128);
+          ctx.fillRect(0, i, 128, 2);
         }
         const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function makeChitinTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#2a1622';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.22)';
+        ctx.lineWidth = 2;
+        for (let y = 8; y < 128; y += 12) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.quadraticCurveTo(64, y + 6, 128, y);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.needsUpdate = true;
         return tex;
       }
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0c1426);
-      scene.fog = new THREE.FogExp2(0x0c1426, 0.02);
+      scene.background = new THREE.Color(0x0c1528);
+      scene.fog = new THREE.FogExp2(0x0c1528, 0.019);
 
       const camera = new THREE.PerspectiveCamera(46, WIDTH / HEIGHT, 0.1, 140);
-      camera.position.set(0, 2.2, 9.8);
-      camera.lookAt(0, 1.8, -5.0);
+      camera.position.set(0, 2.25, 9.8);
+      camera.lookAt(0, 1.85, -5.0);
 
-      // Soft cinematic lighting + rim + shadow key light
-      const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x2b1d2e, 1.65);
+      // Cinematic lighting rig (key shadow light, hemisphere fill, cool rim, horror red accent)
+      const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x2a1b2e, 1.7);
       hemiLight.position.set(0, 16, 0);
       scene.add(hemiLight);
 
-      const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.25);
+      const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.3);
       keyLight.position.set(5.5, 12.5, 6.5);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.width = 1024;
@@ -259,69 +308,69 @@
       keyLight.shadow.camera.bottom = -b;
       scene.add(keyLight);
 
-      const rimLight = new THREE.PointLight(0x38bdf8, 4.0, 26);
+      const rimLight = new THREE.PointLight(0x38bdf8, 4.2, 26);
       rimLight.position.set(-4.2, 3.8, -2.5);
       scene.add(rimLight);
 
-      const horrorRedLight = new THREE.PointLight(0xf43f5e, 3.4, 22);
+      const horrorRedLight = new THREE.PointLight(0xf43f5e, 3.6, 22);
       horrorRedLight.position.set(2.4, 3.3, -6.5);
       scene.add(horrorRedLight);
 
-      // Glossy & detailed 3D materials
-      const floorTex = makeGlossyTileTexture();
-      const woodTex = makeWoodGrainTexture();
-      const jacketTex = makeFabricTexture('#2563eb', 'rgba(255,255,255,0.12)');
-      const uniformTex = makeFabricTexture('#1e3a8a', 'rgba(253,224,71,0.16)');
+      const tileMaps = makeTileMaps();
+      const woodMap = makeBirchWoodMaps();
+      const jacketTex = makeWeaveTexture('#2563eb', 'rgba(255,255,255,0.12)');
+      const uniformTex = makeWeaveTexture('#1e3a8a', 'rgba(250,204,21,0.18)');
+      const chitinTex = makeChitinTexture();
 
-      const glossyFloorMat = new THREE.MeshStandardMaterial({
-        map: floorTex,
-        roughness: 0.28,
-        metalness: 0.25
+      // Glossy & textured 3D materials
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: tileMaps.map,
+        bumpMap: tileMaps.bumpMap,
+        bumpScale: 0.03,
+        roughness: 0.25,
+        metalness: 0.28
       });
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x192438, roughness: 0.85, metalness: 0.08 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x19253a, roughness: 0.84, metalness: 0.08 });
       const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x111929, roughness: 0.9, metalness: 0.06 });
-      const glossyWoodMat = new THREE.MeshStandardMaterial({
-        map: woodTex,
-        roughness: 0.36,
-        metalness: 0.14
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: woodMap,
+        roughness: 0.34,
+        metalness: 0.16
       });
-      const glossyMetalMat = new THREE.MeshStandardMaterial({
-        color: 0x64748b,
-        roughness: 0.24,
-        metalness: 0.78
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.2,
+        metalness: 0.85
       });
-      const sofaMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78, metalness: 0.06 });
-      const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.45, metalness: 0.1 });
+      const sofaMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.76, metalness: 0.08 });
+      const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.42, metalness: 0.12 });
       const neonMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
       const exitSignMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
-      const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.35 });
+      const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32, metalness: 0.38 });
 
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.15 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf8d2ad, roughness: 0.44, metalness: 0.05 });
-      const jacketMat = new THREE.MeshStandardMaterial({ map: jacketTex, roughness: 0.42, metalness: 0.12 });
-      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.46, metalness: 0.1 });
-      const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.68, metalness: 0.08 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.38, metalness: 0.18 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf8d2ad, roughness: 0.42, metalness: 0.05 });
+      const jacketMat = new THREE.MeshStandardMaterial({ map: jacketTex, roughness: 0.4, metalness: 0.14 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.44, metalness: 0.12 });
+      const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.66, metalness: 0.08 });
 
-      const staffUniformMat = new THREE.MeshStandardMaterial({ map: uniformTex, roughness: 0.46, metalness: 0.14 });
-      const staffSkinMat = new THREE.MeshStandardMaterial({ color: 0xe8e1ce, roughness: 0.5, metalness: 0.08 });
-      const monsterCarapaceMat = new THREE.MeshStandardMaterial({
-        color: 0x2b1924,
-        roughness: 0.25,
-        metalness: 0.42
+      const staffUniformMat = new THREE.MeshStandardMaterial({ map: uniformTex, roughness: 0.44, metalness: 0.16 });
+      const staffSkinMat = new THREE.MeshStandardMaterial({ color: 0xe8e1ce, roughness: 0.48, metalness: 0.08 });
+      const spiderCarapaceMat = new THREE.MeshStandardMaterial({
+        map: chitinTex,
+        color: 0x2c1623,
+        roughness: 0.22,
+        metalness: 0.48
       });
-      const monsterFleshMat = new THREE.MeshStandardMaterial({
-        color: 0xd8cec2,
-        roughness: 0.38,
-        metalness: 0.12
-      });
+      const monsterFleshMat = new THREE.MeshStandardMaterial({ color: 0xd8cec2, roughness: 0.36, metalness: 0.12 });
       const voidFaceMat = new THREE.MeshBasicMaterial({ color: 0x090b10 });
       const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xfda4af });
       const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
       const mouthMat = new THREE.MeshBasicMaterial({ color: 0x4c1d24 });
 
-      // Wide IKEA showroom corridor with depth
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 56), glossyFloorMat);
+      // Environment: expansive IKEA showroom corridor with perspective depth
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 56), floorMat);
       floor.position.set(0, -0.25, -15);
       floor.receiveShadow = true;
       scene.add(floor);
@@ -343,59 +392,65 @@
       rightWall.position.set(11.5, 4.0, -15);
       scene.add(rightWall);
 
-      const neonBars = [];
+      const neonTubes = [];
       for (let z = 4; z >= -32; z -= 6.0) {
-        const housing = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 0.46), glossyMetalMat);
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 0.46), chromeMat);
         housing.position.set(0, 7.15, z);
         scene.add(housing);
         const tube = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.14, 0.34), neonMat);
         tube.position.set(0, 7.0, z);
         scene.add(tube);
-        neonBars.push(tube);
+        neonTubes.push(tube);
       }
 
-      // Exit Doorway that recedes down the endless showroom
+      // Exit Doorway
       const exitDoorGroup = new THREE.Group();
       exitDoorGroup.position.set(0, 0, -18.5);
-      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.9, 0.38), doorTrimMat);
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.9, 0.38), doorFrameMat);
       doorFrame.position.set(0, 1.95, 0);
       doorFrame.castShadow = true;
-      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.95, 3.55, 0.22), glossyWoodMat);
-      doorLeaf.position.set(0, 1.78, 0.12);
+      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.95, 3.55, 0.22), woodMat);
+      doorPanel.position.set(0, 1.78, 0.12);
       const exitSign = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.68, 0.26), exitSignMat);
       exitSign.position.set(0, 4.45, 0.1);
-      exitDoorGroup.add(doorFrame, doorLeaf, exitSign);
+      exitDoorGroup.add(doorFrame, doorPanel, exitSign);
       scene.add(exitDoorGroup);
 
-      // Tall showroom racks, tables, chairs, lamps & sofa
+      // Tall showroom racks with layered shelves & display crates
       const racksGroup = new THREE.Group();
       scene.add(racksGroup);
       const rackZs = [3.5, -2.5, -8.5, -14.5, -20.5, -26.5];
-      rackZs.forEach((rz, i) => {
-        const lRack = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.8, 3.6), i % 2 === 0 ? glossyWoodMat : glossyMetalMat);
+      rackZs.forEach((rz, idx) => {
+        const lRack = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.8, 3.6), idx % 2 === 0 ? woodMat : chromeMat);
         lRack.position.set(-6.8, 2.4, rz);
         lRack.castShadow = true;
         lRack.receiveShadow = true;
-        racksGroup.add(lRack);
+        const lBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 1.15), woodMat);
+        lBox.position.set(-6.6, 5.15, rz);
+        lBox.castShadow = true;
+        racksGroup.add(lRack, lBox);
 
-        const rRack = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.8, 3.6), i % 2 === 0 ? glossyMetalMat : glossyWoodMat);
+        const rRack = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.8, 3.6), idx % 2 === 0 ? chromeMat : woodMat);
         rRack.position.set(6.8, 2.4, rz);
         rRack.castShadow = true;
         rRack.receiveShadow = true;
-        racksGroup.add(rRack);
+        const rBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 1.15), woodMat);
+        rBox.position.set(6.6, 5.15, rz);
+        rBox.castShadow = true;
+        racksGroup.add(rRack, rBox);
       });
 
-      function buildTableAndChairs(x, z) {
+      function createTableSet(x, z) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
-        const top = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.45), glossyWoodMat);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.45), woodMat);
         top.position.set(0, 1.12, 0);
         top.castShadow = true;
         top.receiveShadow = true;
         g.add(top);
 
         [[-1.05, -0.58], [1.05, -0.58], [-1.05, 0.58], [1.05, 0.58]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.12, 12), glossyMetalMat);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.12, 12), chromeMat);
           leg.position.set(lx, 0.56, lz);
           leg.castShadow = true;
           g.add(leg);
@@ -413,12 +468,12 @@
         return g;
       }
 
-      function buildFloorLamp(x, z) {
+      function createStandingLamp(x, z) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.12, 14), glossyMetalMat);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.12, 14), chromeMat);
         base.position.set(0, 0.06, 0);
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 12), glossyMetalMat);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 12), chromeMat);
         stem.position.set(0, 1.24, 0);
         stem.castShadow = true;
         const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.56, 0.68, 16, 1, true), lampShadeMat);
@@ -427,15 +482,15 @@
         return g;
       }
 
-      scene.add(buildTableAndChairs(-3.5, -1.8));
-      scene.add(buildTableAndChairs(3.5, -7.0));
-      scene.add(buildTableAndChairs(-3.5, -12.4));
-      scene.add(buildFloorLamp(-2.2, 1.2));
-      scene.add(buildFloorLamp(2.4, -4.4));
-      scene.add(buildFloorLamp(-2.3, -9.6));
+      scene.add(createTableSet(-3.5, -1.8));
+      scene.add(createTableSet(3.5, -7.0));
+      scene.add(createTableSet(-3.5, -12.4));
+      scene.add(createStandingLamp(-2.2, 1.2));
+      scene.add(createStandingLamp(2.4, -4.4));
+      scene.add(createStandingLamp(-2.3, -9.6));
 
-      const sofa = new THREE.Group();
-      sofa.position.set(3.4, 0, -1.2);
+      const sofaGroup = new THREE.Group();
+      sofaGroup.position.set(3.4, 0, -1.2);
       const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.56, 1.08), sofaMat);
       sofaSeat.position.set(0, 0.28, 0);
       sofaSeat.castShadow = true;
@@ -443,10 +498,10 @@
       const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.88, 0.3), sofaMat);
       sofaBack.position.set(0, 0.76, -0.39);
       sofaBack.castShadow = true;
-      sofa.add(sofaSeat, sofaBack);
-      scene.add(sofa);
+      sofaGroup.add(sofaSeat, sofaBack);
+      scene.add(sofaGroup);
 
-      // Articulated 3D Survivor Character (anatomical volume, layered hair, expressive eyes/mouth, scarf, jacket, limbs)
+      // Articulated 3D Survivor Character (layered hair, expressive eyes & mouth, collar/scarf, jacket, limbs)
       const survivor = new THREE.Group();
       survivor.position.set(-0.5, 0, 3.8);
       scene.add(survivor);
@@ -469,9 +524,9 @@
       survHead.castShadow = true;
       survHeadGroup.add(survHead);
 
-      const survHairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.36, 0.94), hairMat);
-      survHairCrown.position.set(0, 0.35, -0.02);
-      survHeadGroup.add(survHairCrown);
+      const survHairCap = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.36, 0.94), hairMat);
+      survHairCap.position.set(0, 0.35, -0.02);
+      survHeadGroup.add(survHairCap);
 
       const survHairL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.24), hairMat);
       survHairL.position.set(-0.25, 0.14, 0.43);
@@ -527,7 +582,7 @@
 
       survivor.add(survArmLPivot, survArmRPivot, survLegLPivot, survLegRPivot);
 
-      // Articulated 3D SCP-3008-1 Staff / Horror Entity + Multi-Legged Crawler Articulation
+      // Articulated 3D SCP-3008-1 Entity with multi-jointed spider-like night appendages
       const entity = new THREE.Group();
       entity.position.set(0.6, 0, -11.5);
       scene.add(entity);
@@ -560,37 +615,48 @@
       const entArmGeo = new THREE.BoxGeometry(0.25, 1.56, 0.27);
       const entArmLPivot = new THREE.Group();
       entArmLPivot.position.set(-0.66, 2.5, 0);
-      const entArmL = new THREE.Mesh(entArmGeo, monsterCarapaceMat);
+      const entArmL = new THREE.Mesh(entArmGeo, spiderCarapaceMat);
       entArmL.position.set(0, -0.7, 0.12);
       entArmL.castShadow = true;
       entArmLPivot.add(entArmL);
 
       const entArmRPivot = new THREE.Group();
       entArmRPivot.position.set(0.66, 2.5, 0);
-      const entArmR = new THREE.Mesh(entArmGeo, monsterCarapaceMat);
+      const entArmR = new THREE.Mesh(entArmGeo, spiderCarapaceMat);
       entArmR.position.set(0, -0.7, 0.12);
       entArmR.castShadow = true;
       entArmRPivot.add(entArmR);
 
-      // Articulated spider-like night appendages extending from entity's lower/mid frame at night
+      // Multi-jointed 3D spider legs inspired by cinematic 3D spider locomotion
       const spiderLegs = [];
       for (let side = -1; side <= 1; side += 2) {
         for (let idx = 0; idx < 3; idx++) {
-          const legPivot = new THREE.Group();
-          legPivot.position.set(side * 0.56, 1.15 + idx * 0.32, (idx - 1) * 0.26);
-          const upperLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.15, 10), monsterCarapaceMat);
-          upperLeg.position.set(side * 0.45, 0.22, 0);
-          upperLeg.rotation.z = -side * 0.72;
-          upperLeg.castShadow = true;
+          const hipPivot = new THREE.Group();
+          hipPivot.position.set(side * 0.56, 1.15 + idx * 0.32, (idx - 1) * 0.28);
 
-          const lowerLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.02, 1.25, 10), monsterCarapaceMat);
-          lowerLeg.position.set(side * 0.95, -0.35, 0.12);
-          lowerLeg.rotation.z = side * 0.42;
-          lowerLeg.castShadow = true;
+          const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 1.18, 12), spiderCarapaceMat);
+          femur.position.set(side * 0.46, 0.24, 0);
+          femur.rotation.z = -side * 0.74;
+          femur.castShadow = true;
 
-          legPivot.add(upperLeg, lowerLeg);
-          entity.add(legPivot);
-          spiderLegs.push({ pivot: legPivot, side: side, phase: idx * 1.15 + (side > 0 ? 0.5 : 0) });
+          const kneePivot = new THREE.Group();
+          kneePivot.position.set(side * 0.94, 0.58, 0);
+
+          const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.025, 1.32, 12), spiderCarapaceMat);
+          tibia.position.set(side * 0.24, -0.62, 0.14);
+          tibia.rotation.z = side * 0.34;
+          tibia.castShadow = true;
+
+          kneePivot.add(tibia);
+          hipPivot.add(femur, kneePivot);
+          entity.add(hipPivot);
+
+          spiderLegs.push({
+            hip: hipPivot,
+            knee: kneePivot,
+            side: side,
+            phase: idx * 1.18 + (side > 0 ? 0.52 : 0)
+          });
         }
       }
 
@@ -610,6 +676,33 @@
       entLegRPivot.add(entLegR);
 
       entity.add(entArmLPivot, entArmRPivot, entLegLPivot, entLegRPivot);
+
+      // Optional external GLB/GLTF model support if a .glb/.gltf asset is placed in the folder
+      if (typeof THREE.GLTFLoader === 'function') {
+        const gltfLoader = new THREE.GLTFLoader();
+        const glbCandidates = ['./scene.glb', './model.glb', './entity.glb', './scene.gltf'];
+        (function tryLoadGlb(index) {
+          if (index >= glbCandidates.length) return;
+          gltfLoader.load(
+            glbCandidates[index],
+            function (gltf) {
+              if (gltf && gltf.scene) {
+                gltf.scene.traverse(function (child) {
+                  if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                  }
+                });
+                entity.add(gltf.scene);
+              }
+            },
+            undefined,
+            function () {
+              tryLoadGlb(index + 1);
+            }
+          );
+        })(0);
+      }
 
       function hasNonEmptyPixels() {
         try {
@@ -654,9 +747,9 @@
         const st = (window.TL && typeof window.TL.getState === 'function')
           ? window.TL.getState(clampedT)
           : {
-              badge: 'BABAK 1 · LORONG TANPA UJUNG',
+              badge: 'LORONG TANPA UJUNG · BABAK 1',
               role: 'CATATAN PENYINTAS',
-              subtitle: 'Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.',
+              subtitle: 'Pintu keluar toko terlihat di ujung lorong, namun jaraknya tak pernah berkurang.',
               survX: -0.5,
               survZ: 3.8,
               survYaw: 0,
@@ -670,35 +763,35 @@
               exitZ: -18.5,
               nightFactor: 0.15,
               neonFlicker: 1.0,
-              camPos: [0, 2.2, 9.8],
-              camLook: [0, 1.8, -5.0]
+              camPos: [0, 2.25, 9.8],
+              camLook: [0, 1.85, -5.0]
             };
 
-        sceneBadge.textContent = st.badge;
-        clockBadge.textContent = formatClock(clampedT);
-        subRole.textContent = st.role;
-        subText.textContent = st.subtitle;
+        hudAct.textContent = st.badge;
+        hudTime.textContent = formatClock(clampedT);
+        captionTag.textContent = st.role;
+        captionLine.textContent = st.subtitle;
 
         const nf = st.nightFactor !== undefined ? st.nightFactor : 0.15;
         const flicker = st.neonFlicker !== undefined ? st.neonFlicker : 1.0;
 
         scene.background.setRGB(
           0.047 + nf * 0.052,
-          0.078 - nf * 0.036,
-          0.149 - nf * 0.078
+          0.082 - nf * 0.038,
+          0.157 - nf * 0.084
         );
         scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.019 + nf * 0.022;
+        scene.fog.density = 0.018 + nf * 0.023;
 
-        neonBars.forEach((tube, i) => {
+        neonTubes.forEach((tube, i) => {
           const wave = 0.74 + 0.26 * Math.sin(clampedT * 9.5 + i * 1.7);
           const vis = flicker > 0.35 ? wave * (1 - nf * 0.55) : 0.14;
           tube.scale.set(1, Math.max(0.12, vis), 1);
         });
 
-        keyLight.intensity = (2.25 - nf * 1.3) * (0.72 + 0.28 * flicker);
-        rimLight.intensity = 4.0 * (1 - nf * 0.55);
-        horrorRedLight.intensity = 1.5 + nf * 4.4 + Math.abs(Math.sin(clampedT * 5.2)) * 1.2;
+        keyLight.intensity = (2.3 - nf * 1.35) * (0.72 + 0.28 * flicker);
+        rimLight.intensity = 4.2 * (1 - nf * 0.55);
+        horrorRedLight.intensity = 1.5 + nf * 4.5 + Math.abs(Math.sin(clampedT * 5.2)) * 1.2;
 
         exitDoorGroup.position.z = st.exitZ;
         exitDoorGroup.position.x = Math.sin(clampedT * 1.1) * 1.2;
@@ -716,7 +809,7 @@
         survHeadGroup.rotation.x = Math.sin(clampedT * 3.9) * 0.1;
         survMouth.scale.y = st.survMouthScale || 1.0;
 
-        const stalk = Math.sin(clampedT * 5.0 + 0.7);
+        const stalk = Math.sin(clampedT * 5.2 + 0.7);
         const hScale = st.entHorrorScale || 1.0;
         entity.position.x = st.entX;
         entity.position.z = st.entZ;
@@ -726,23 +819,24 @@
         entity.scale.set(1 + (hScale - 1) * 0.25, hScale, 1 + (hScale - 1) * 0.2);
 
         entHead.material = nf > 0.55 ? monsterFleshMat : staffSkinMat;
-        entArmL.material = nf > 0.45 ? monsterCarapaceMat : staffSkinMat;
-        entArmR.material = nf > 0.45 ? monsterCarapaceMat : staffSkinMat;
+        entArmL.material = nf > 0.45 ? spiderCarapaceMat : staffSkinMat;
+        entArmR.material = nf > 0.45 ? spiderCarapaceMat : staffSkinMat;
         entJaw.scale.y = 1 + nf * 2.4;
 
         spiderLegs.forEach((lg) => {
-          const legPhase = clampedT * 7.2 + lg.phase;
-          lg.pivot.visible = nf > 0.35;
-          lg.pivot.rotation.y = Math.sin(legPhase) * 0.38 * nf;
-          lg.pivot.rotation.z = Math.cos(legPhase) * 0.24 * nf;
+          const phase = clampedT * 7.6 + lg.phase;
+          lg.hip.visible = nf > 0.35;
+          lg.hip.rotation.y = Math.sin(phase) * 0.42 * nf;
+          lg.hip.rotation.z = Math.cos(phase) * 0.26 * nf;
+          lg.knee.rotation.z = -lg.side * Math.max(0, Math.sin(phase + 0.8)) * 0.45 * nf;
         });
 
-        entLegLPivot.rotation.x = stalk * 0.5;
-        entLegRPivot.rotation.x = -stalk * 0.5;
-        entArmLPivot.rotation.x = -0.35 - nf * 0.48 + Math.sin(clampedT * 3.6) * 0.26;
-        entArmRPivot.rotation.x = -0.35 - nf * 0.48 - Math.sin(clampedT * 3.6) * 0.26;
-        entHeadGroup.rotation.z = Math.sin(clampedT * 2.9) * (0.14 + nf * 0.18);
-        entHeadGroup.rotation.y = Math.cos(clampedT * 2.2) * 0.3;
+        entLegLPivot.rotation.x = stalk * 0.52;
+        entLegRPivot.rotation.x = -stalk * 0.52;
+        entArmLPivot.rotation.x = -0.35 - nf * 0.5 + Math.sin(clampedT * 3.8) * 0.28;
+        entArmRPivot.rotation.x = -0.35 - nf * 0.5 - Math.sin(clampedT * 3.8) * 0.28;
+        entHeadGroup.rotation.z = Math.sin(clampedT * 3.0) * (0.14 + nf * 0.18);
+        entHeadGroup.rotation.y = Math.cos(clampedT * 2.3) * 0.32;
 
         camera.position.set(st.camPos[0], st.camPos[1], st.camPos[2]);
         camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
