@@ -98,6 +98,7 @@
       window.__WEBGL_ERRORS = [];
       window.__CONTEXT_LOST = false;
       window.__SCENE_READY = false;
+      window.__RENDER_COUNT = 0;
 
       window.addEventListener('error', function (ev) {
         window.__WEBGL_ERRORS.push('window.error: ' + (ev && ev.message ? ev.message : 'unknown'));
@@ -113,9 +114,9 @@
       }
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: false,
         preserveDrawingBuffer: true,
-        powerPreference: 'high-performance',
+        powerPreference: 'default',
         failIfMajorPerformanceCaveat: false
       });
       renderer.setSize(WIDTH, HEIGHT, false);
@@ -163,7 +164,6 @@
         window.__WEBGL_ERRORS.push('WEBGL_debug_renderer_info check failed: ' + e.message);
       }
 
-      // Stylized 3D animated movie procedural textures
       function makeFloorTexture() {
         const c = document.createElement('canvas');
         c.width = 256;
@@ -235,7 +235,6 @@
       camera.position.set(0, 2.3, 9.5);
       camera.lookAt(0, 1.8, -5.0);
 
-      // Stylized 3D lighting rig: cool overhead store bounce, directional key with shadows, accent lights
       const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x261d29, 1.55);
       hemiLight.position.set(0, 15, 0);
       scene.add(hemiLight);
@@ -262,7 +261,6 @@
       nightRedLight.position.set(2.4, 3.4, -7.0);
       scene.add(nightRedLight);
 
-      // Stylized 3D Materials
       const floorTex = makeFloorTexture();
       const woodTex = makeBirchWoodTexture();
       const jacketTex = makeWeaveTexture('#2563eb', 'rgba(255,255,255,0.08)');
@@ -295,7 +293,6 @@
       const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
       const mouthMat = new THREE.MeshBasicMaterial({ color: 0x4c1d24 });
 
-      // 3D IKEA Showroom Architecture: Floor, Walls, Ceiling, Neon Strips, Doors
       const floor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 52), floorMat);
       floor.position.set(0, -0.25, -14);
       floor.receiveShadow = true;
@@ -326,7 +323,6 @@
         neonTubes.push(bar);
       }
 
-      // IKEA-style Exit Door & Corridor Doorway that shifts deeper into the endless store
       const exitDoorGroup = new THREE.Group();
       exitDoorGroup.position.set(0, 0, -18.0);
       const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.8, 0.35), doorFrameMat);
@@ -339,7 +335,6 @@
       exitDoorGroup.add(doorFrame, doorPanel, exitSign);
       scene.add(exitDoorGroup);
 
-      // 3D Furniture Props: Tall Racks, Tables, Chairs, Sofas, Standing Lamps
       const shelfGroup = new THREE.Group();
       scene.add(shelfGroup);
       const rackZList = [3.5, -2.5, -8.5, -14.5, -20.5, -26.5];
@@ -420,7 +415,6 @@
       sofaGroup.add(sofaBase, sofaBack);
       scene.add(sofaGroup);
 
-      // 3D Character 1: Lost Human Survivor (articulated 3D head, hair, eyes, mouth, torso, scarf, arms, legs)
       const survivor = new THREE.Group();
       survivor.position.set(-0.5, 0, 3.8);
       scene.add(survivor);
@@ -501,7 +495,6 @@
 
       survivor.add(survArmLPivot, survArmRPivot, survLegLPivot, survLegRPivot);
 
-      // 3D Character 2: SCP-3008-1 Store Staff -> Night Horror Entity (morphing scale, elongated limbs, claw/eye accents)
       const staffEntity = new THREE.Group();
       staffEntity.position.set(0.6, 0, -11.5);
       scene.add(staffEntity);
@@ -634,7 +627,6 @@
         const nf = st.nightFactor !== undefined ? st.nightFactor : 0.2;
         const flicker = st.neonFlicker !== undefined ? st.neonFlicker : 1.0;
 
-        // Atmosphere transition from endless showroom into ominous store night
         scene.background.setRGB(
           0.043 + nf * 0.055,
           0.070 - nf * 0.032,
@@ -656,7 +648,6 @@
         exitDoorGroup.position.z = st.exitZ;
         exitDoorGroup.position.x = Math.sin(clampedT * 1.1) * 1.2;
 
-        // Survivor 3D movement: walking, sprinting, head turning & breathing
         const walk = Math.sin(clampedT * (st.survSpeed || 6.0));
         survivor.position.x = st.survX;
         survivor.position.z = st.survZ;
@@ -670,7 +661,6 @@
         survHeadGroup.rotation.x = Math.sin(clampedT * 3.8) * 0.1;
         survMouth.scale.y = st.survMouthScale || 1.0;
 
-        // SCP-3008-1 staff transforming & stalking in 3D space
         const stalk = Math.sin(clampedT * 4.6 + 0.7);
         const hScale = st.entHorrorScale || 1.0;
         staffEntity.position.x = st.entX;
@@ -696,6 +686,7 @@
         camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
 
         renderer.render(scene, camera);
+        window.__RENDER_COUNT += 1;
         const nonEmpty = hasNonEmptyPixels();
         window.__FRAME_RENDERED_OK = nonEmpty && !window.__CONTEXT_LOST;
       };
