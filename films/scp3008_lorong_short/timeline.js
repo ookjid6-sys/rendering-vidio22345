@@ -10,112 +10,112 @@
     getState: function (t) {
       const ct = Math.max(0, Math.min(DURATION, t));
 
-      // Scene 1 (0s - 18s): Endless IKEA showroom aisle, exit door drifts away
-      if (ct < 18) {
-        const p = ct / 18;
+      // Babak 1 (0s - 16s): Opening & introduction to the endless IKEA showroom corridor
+      if (ct < 16) {
+        const p = ct / 16;
         return {
-          badge: 'SCENE 1 · LORONG SHOWROOM TAK BERUJUNG',
+          badge: 'BABAK 1 · LORONG TANPA UJUNG',
           role: 'CATATAN PENYINTAS',
-          subtitle: 'Aku masuk mencari pintu keluar, tapi lorong ini terus menyambung ke dalam kabut.',
+          subtitle: 'Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.',
           survX: lerp(-0.6, -0.2, p),
-          survZ: lerp(4.4, 0.8, p),
-          survYaw: lerp(0, 0.14, p),
+          survZ: lerp(4.4, 1.0, p),
+          survYaw: lerp(0, 0.16, p),
           survSpeed: 5.8,
           survMouthScale: 1.0,
           entX: lerp(0.9, 0.5, p),
-          entZ: lerp(-15.0, -12.0, p),
+          entZ: lerp(-15.5, -12.0, p),
           entYaw: 0,
           entLean: 0.04,
           entHorrorScale: 1.0,
-          exitZ: lerp(-18.0, -27.0, p),
-          nightFactor: lerp(0.1, 0.25, p),
+          exitZ: lerp(-18.5, -27.5, p),
+          nightFactor: lerp(0.08, 0.22, p),
           neonFlicker: 0.96,
-          camPos: [lerp(1.4, 0.7, p), lerp(2.4, 2.2, p), lerp(9.8, 7.6, p)],
+          camPos: [lerp(1.5, 0.6, p), lerp(2.35, 2.15, p), lerp(9.8, 7.6, p)],
           camLook: [0, 1.8, lerp(-4.5, -6.5, p)]
         };
       }
 
-      // Scene 2 (18s - 36s): Store lights dim & staff entities begin transforming as night falls
-      if (ct < 36) {
-        const p = (ct - 18) / 18;
-        const flicker = Math.sin(ct * 11) > 0.65 ? 0.22 : 0.9;
+      // Babak 2 (16s - 34s): Night falls, lights flicker & staff begin mutating with spider-like limbs
+      if (ct < 34) {
+        const p = (ct - 16) / 18;
+        const flicker = Math.sin(ct * 11.5) > 0.65 ? 0.2 : 0.92;
         return {
-          badge: 'SCENE 2 · SAAT LAMPU MEREDUP',
+          badge: 'BABAK 2 · PEGAWAI BERUBAH SAAT MALAM',
           role: 'PENYINTAS',
-          subtitle: 'Para pegawai di antara meja dan rak mulai berubah saat lampu toko meredup.',
-          survX: lerp(-0.2, -0.7, p),
-          survZ: lerp(0.8, -0.6, p),
-          survYaw: lerp(0.14, 0.32, p),
-          survSpeed: 4.8,
-          survMouthScale: 1.4,
+          subtitle: 'Saat lampu meredup, para pegawai mulai berubah dan menggerakkan anggota tubuh mengerikan.',
+          survX: lerp(-0.2, -0.75, p),
+          survZ: lerp(1.0, -0.5, p),
+          survYaw: lerp(0.16, 0.34, p),
+          survSpeed: 4.9,
+          survMouthScale: 1.45,
           entX: lerp(0.5, -0.1, p),
-          entZ: lerp(-12.0, -7.2, p),
-          entYaw: lerp(0, -0.06, p),
-          entLean: lerp(0.04, 0.13, p),
-          entHorrorScale: lerp(1.0, 1.18, p),
-          exitZ: -27.0,
-          nightFactor: lerp(0.25, 0.68, p),
+          entZ: lerp(-12.0, -6.8, p),
+          entYaw: lerp(0, -0.05, p),
+          entLean: lerp(0.04, 0.14, p),
+          entHorrorScale: lerp(1.0, 1.22, p),
+          exitZ: -27.5,
+          nightFactor: lerp(0.22, 0.72, p),
           neonFlicker: flicker,
-          camPos: [lerp(-1.5, 1.5, p), lerp(2.3, 2.5, p), lerp(7.2, 5.8, p)],
-          camLook: [0, 2.0, lerp(-5.5, -4.0, p)]
+          camPos: [lerp(-1.6, 1.4, p), lerp(2.2, 2.45, p), lerp(7.2, 5.6, p)],
+          camLook: [0, 1.95, lerp(-5.5, -3.6, p)]
         };
       }
 
-      // Scene 3 (36s - 56s): Full store night terror, sprinting past furniture & pursuing entity
-      if (ct < 56) {
-        const p = (ct - 36) / 20;
-        const pulse = Math.sin(ct * 14) > 0.7 ? 0.18 : 0.85;
+      // Babak 3 (34s - 54s): Chase through racks, tables, chairs & lamps
+      if (ct < 54) {
+        const p = (ct - 34) / 20;
+        const pulse = Math.sin(ct * 14.5) > 0.7 ? 0.16 : 0.85;
         return {
-          badge: 'SCENE 3 · TEROR MALAM HARI',
+          badge: 'BABAK 3 · KEJAR-KEJARAN DI LORONG',
           role: 'CATATAN PENYINTAS',
-          subtitle: 'Mereka tidak lagi berbicara—hanya mengejar dalam gelap di balik rak dan meja.',
-          survX: lerp(-0.7, 0.35, Math.sin(p * Math.PI)),
-          survZ: lerp(-0.6, 1.5, p),
-          survYaw: lerp(0.32, -0.2, p),
-          survSpeed: 8.6,
-          survMouthScale: 1.85,
-          entX: lerp(-0.1, 0.22, p),
-          entZ: lerp(-7.2, -1.8, p),
-          entYaw: lerp(-0.06, 0.04, p),
-          entLean: lerp(0.13, 0.2, p),
-          entHorrorScale: lerp(1.18, 1.32, p),
-          exitZ: -29.0,
-          nightFactor: lerp(0.68, 0.92, p),
+          subtitle: 'Aku berlari melewati meja dan rak, tapi bayangannya merayap tepat di belakangku.',
+          survX: lerp(-0.75, 0.35, Math.sin(p * Math.PI)),
+          survZ: lerp(-0.5, 1.6, p),
+          survYaw: lerp(0.34, -0.22, p),
+          survSpeed: 8.8,
+          survMouthScale: 1.9,
+          entX: lerp(-0.1, 0.15, p),
+          entZ: lerp(-6.8, -1.2, p),
+          entYaw: lerp(-0.05, 0.03, p),
+          entLean: lerp(0.14, 0.22, p),
+          entHorrorScale: lerp(1.22, 1.35, p),
+          exitZ: -29.5,
+          nightFactor: lerp(0.72, 0.94, p),
           neonFlicker: pulse,
           camPos: [
-            lerp(1.3, -1.0, p) + Math.sin(ct * 15) * 0.09,
-            lerp(2.2, 2.0, p),
-            lerp(6.0, 4.5, p)
+            lerp(1.4, -1.1, p) + Math.sin(ct * 16) * 0.09,
+            lerp(2.15, 2.0, p),
+            lerp(5.8, 4.3, p)
           ],
-          camLook: [0, 1.9, lerp(-3.2, -1.0, p)]
+          camLook: [0, 1.9, lerp(-2.8, -0.6, p)]
         };
       }
 
-      // Scene 4 (56s - 80s): Climax in the dark showroom aisle
-      const p = (ct - 56) / 24;
+      // Babak 4 (54s - 80s): Monster close-up & cliffhanger ending
+      const p = (ct - 54) / 26;
       return {
-        badge: 'SCENE 4 · TOKO TELAH TUTUP',
+        badge: 'BABAK 4 · WAKTU TUTUP TOKO',
         role: 'SCP-3008-1',
-        subtitle: 'Toko telah tutup. Silakan tinggalkan area... jika kamu bisa menemukan jalan keluarnya.',
-        survX: lerp(0.35, -0.55, p),
-        survZ: lerp(1.5, 2.7, p),
-        survYaw: lerp(-0.2, 0.45, p),
-        survSpeed: 9.2,
-        survMouthScale: 2.2,
-        entX: lerp(0.22, -0.15, p),
-        entZ: lerp(-1.8, 1.0, Math.min(1, p * 1.15)),
+        subtitle: 'Toko telah tutup... dan kamu tidak pernah benar-benar keluar dari sini.',
+        survX: lerp(0.35, -0.6, p),
+        survZ: lerp(1.6, 2.8, p),
+        survYaw: lerp(-0.22, 0.5, p),
+        survSpeed: 9.4,
+        survMouthScale: 2.25,
+        entX: lerp(0.15, -0.1, p),
+        entZ: lerp(-1.2, 1.45, Math.min(1, p * 1.2)),
         entYaw: 0,
-        entLean: lerp(0.2, 0.25, p),
-        entHorrorScale: lerp(1.32, 1.4, p),
-        exitZ: -31.0,
-        nightFactor: lerp(0.92, 1.0, p),
-        neonFlicker: Math.max(0.15, 0.75 - p * 0.6),
+        entLean: lerp(0.22, 0.28, p),
+        entHorrorScale: lerp(1.35, 1.44, p),
+        exitZ: -31.5,
+        nightFactor: lerp(0.94, 1.0, p),
+        neonFlicker: Math.max(0.14, 0.72 - p * 0.58),
         camPos: [
-          Math.sin(ct * 19) * (0.11 * (1 - p * 0.5)),
-          lerp(2.0, 2.35, p),
-          lerp(4.6, 3.7, p)
+          Math.sin(ct * 20) * (0.1 * (1 - p * 0.5)),
+          lerp(2.0, 2.45, p),
+          lerp(4.4, 3.25, p)
         ],
-        camLook: [0, 2.0, 0.5]
+        camLook: [0, 2.05, 0.85]
       };
     }
   };
