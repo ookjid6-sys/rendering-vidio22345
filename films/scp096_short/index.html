@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCP-096: Jangan Lihat Wajahnya</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1080px;
+    height: 1920px;
+    background: #08080c;
+    color: #fff;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* 3D Scene viewport */
+  .scene-container {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    perspective: 1000px;
+  }
+
+  /* Canvas 3D Canvas / Overlay FX */
+  .vignette {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.85) 90%);
+    z-index: 10;
+    pointer-events: none;
+  }
+  .warning-flash {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255, 0, 0, 0.25);
+    z-index: 9;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Cut scenes & elements */
+  .scene {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    transform-style: preserve-3d;
+  }
+
+  /* Scene 1: Dark Warehouse */
+  #scene1 { opacity: 1; }
+  .warehouse-bg {
+    width: 900px;
+    height: 1200px;
+    background: linear-gradient(180deg, #151821 0%, #090a0f 100%);
+    border: 4px solid #2a2e3d;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: rotateX(10deg) rotateY(-5deg);
+  }
+  .door-container {
+    width: 320px;
+    height: 550px;
+    border: 8px solid #5a1818;
+    background: #1a0808;
+    position: relative;
+    box-shadow: 0 0 30px rgba(255,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .door-sign {
+    position: absolute;
+    top: 30px;
+    background: #ff2222;
+    color: #fff;
+    padding: 10px 20px;
+    font-weight: bold;
+    font-size: 24px;
+    letter-spacing: 2px;
+    border-radius: 4px;
+    box-shadow: 0 0 15px rgba(255,0,0,0.8);
+  }
+
+  /* Person 3D Avatar */
+  .person-3d {
+    width: 140px;
+    height: 280px;
+    position: absolute;
+    bottom: 150px;
+    left: 200px;
+    transform: translateZ(50px);
+  }
+  .head { width: 60px; height: 60px; background: #e0ac69; border-radius: 50%; margin: 0 auto; }
+  .body { width: 90px; height: 130px; background: #3b5998; margin: 5px auto; border-radius: 15px; }
+
+  /* Scene 2: SCP 096 Room */
+  .scp-figure {
+    width: 220px;
+    height: 480px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .scp-head {
+    width: 90px;
+    height: 100px;
+    background: #e8e8e8;
+    border-radius: 40% 40% 50% 50%;
+    position: relative;
+    box-shadow: inset 0 0 20px #888;
+  }
+  .scp-face-cover {
+    width: 100px;
+    height: 110px;
+    background: #000;
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ff3333;
+    font-weight: bold;
+    font-size: 20px;
+    border: 2px solid #ff3333;
+  }
+  .scp-body {
+    width: 80px;
+    height: 240px;
+    background: #d0d0d0;
+    margin-top: 10px;
+    border-radius: 10px;
+  }
+  .scp-arm {
+    position: absolute;
+    width: 25px;
+    height: 280px;
+    background: #c8c8c8;
+    top: 90px;
+  }
+  .arm-left { left: -30px; transform: rotate(15deg); }
+  .arm-right { right: -30px; transform: rotate(-15deg); }
+
+  /* Text Overlay */
+  .caption-box {
+    position: absolute;
+    bottom: 220px;
+    width: 85%;
+    left: 7.5%;
+    background: rgba(10, 10, 15, 0.85);
+    border: 2px solid #ff3333;
+    padding: 30px;
+    border-radius: 20px;
+    text-align: center;
+    z-index: 20;
+    backdrop-filter: blur(10deg);
+  }
+  .caption-title {
+    font-size: 42px;
+    color: #ff4444;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+  .caption-text {
+    font-size: 34px;
+    color: #ffffff;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  /* Keyframe animations handled by CSS / Lemo sequence */
+</style>
+</head>
+<body>
+
+<div class="vignette"></div>
+<div class="warning-flash" id="flash"></div>
+
+<div class="scene-container">
+  <!-- Scene 1: Gudang Rahasia -->
+  <div class="scene" id="scene1">
+    <div class="warehouse-bg">
+      <div class="door-container">
+        <div class="door-sign">SCP-096</div>
+      </div>
+      <div class="person-3d">
+        <div class="head"></div>
+        <div class="body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 2: Penampakan SCP-096 -->
+  <div class="scene" id="scene2">
+    <div class="scp-figure">
+      <div class="scp-head">
+        <div class="scp-face-cover">[ CENSOR ]</div>
+      </div>
+      <div class="scp-arm arm-left"></div>
+      <div class="scp-body"></div>
+      <div class="scp-arm arm-right"></div>
+    </div>
+  </div>
+</div>
+
+<div class="caption-box">
+  <div class="caption-title" id="cap-title">GUDANG TERLARANG</div>
+  <div class="caption-text" id="cap-text">Seorang pria tidak sengaja menemukan pintu rahasia di dalam gudang tua...</div>
+</div>
+
+<script>
+  // Simple animation controller for rendering
+  let step = 0;
+  const scenes = [document.getElementById('scene1'), document.getElementById('scene2')];
+  const capTitle = document.getElementById('cap-title');
+  const capText = document.getElementById('cap-text');
+  const flash = document.getElementById('flash');
+
+  // Time-based scene triggers for Lemo video capture
+  setTimeout(() => {
+    capTitle.innerText = "MENGINTP KEDALAM";
+    capText.innerText = "Di dalam ruangan gelap, ia melihat sosok pucat yang sangat tinggi duduk menyendiri...";
+  }, 4000);
+
+  setTimeout(() => {
+    scenes[0].style.opacity = '0';
+    scenes[1].style.opacity = '1';
+    capTitle.innerText = "SCP-096 : THE SHY GUY";
+    capText.innerText = "Jangan pernah melihat wajahnya! Sekali kau melihatnya, ia tidak akan pernah berhenti mengejarmu!";
+    flash.style.opacity = '1';
+  }, 8000);
+
+  setTimeout(() => {
+    flash.style.opacity = '0';
+    capTitle.innerText = "LARI!";
+    capText.innerText = "Jeritan histeris terdengar! SCP-096 mulai berlari dengan kecepatan luar biasa!";
+  }, 12000);
+</script>
+</body>
+</html>
