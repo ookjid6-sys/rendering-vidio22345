@@ -1,0 +1,4 @@
+three.js (MIT) - loaded from the Lemo library node_modules.
+Voice: Microsoft Edge neural voices id-ID-GadisNeural / id-ID-ArdiNeural via edge-tts (online service); fallback espeak-ng (GPLv3).
+Music, drones and all SFX: synthesized procedurally in mix.py (numpy/scipy). No samples, no stock footage.
+Fonts: system sans fallback, none bundled.
