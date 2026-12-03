@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SCP-3008: Malam di Toko Tak Berujung (3D Animated Horror Short)</title>
+<title>SCP-3008: Lorong Tanpa Ujung (Stylized 3D Horror Short)</title>
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -11,7 +11,7 @@
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: #070b14;
+    background: #060a12;
     font-family: 'Segoe UI', Arial, sans-serif;
     user-select: none;
   }
@@ -23,18 +23,18 @@
   }
   #hud-top {
     position: absolute;
-    top: 86px;
-    left: 56px;
-    right: 56px;
+    top: 84px;
+    left: 54px;
+    right: 54px;
     z-index: 20;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 18px 26px;
     border-radius: 16px;
-    background: rgba(9, 14, 26, 0.78);
+    background: rgba(8, 13, 24, 0.78);
     border-left: 6px solid #38bdf8;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
     color: #f8fafc;
     font-size: 23px;
     font-weight: 700;
@@ -42,13 +42,13 @@
   }
   #subtitle-box {
     position: absolute;
-    bottom: 350px;
-    left: 66px;
-    right: 66px;
+    bottom: 345px;
+    left: 64px;
+    right: 64px;
     z-index: 25;
     padding: 26px 34px;
     border-radius: 22px;
-    background: rgba(9, 14, 26, 0.84);
+    background: rgba(8, 13, 24, 0.84);
     border: 1.5px solid rgba(125, 211, 252, 0.45);
     text-align: center;
     box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
@@ -73,13 +73,13 @@
   <div id="canvas-wrap"></div>
 
   <div id="hud-top">
-    <span id="scene-badge">SCENE 1 · LORONG SHOWROOM TAK BERUJUNG</span>
+    <span id="scene-badge">BABAK 1 · LORONG TANPA UJUNG</span>
     <span id="clock-badge">00:00 / 01:20</span>
   </div>
 
   <div id="subtitle-box">
     <div id="sub-role">CATATAN PENYINTAS</div>
-    <div id="sub-text">Aku masuk mencari pintu keluar, tapi lorong ini terus menyambung ke dalam kabut.</div>
+    <div id="sub-text">Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.</div>
   </div>
 
   <script src="./timeline.js"></script>
@@ -124,7 +124,7 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.28;
+      renderer.toneMappingExposure = 1.3;
       wrap.appendChild(renderer.domElement);
 
       renderer.domElement.width = WIDTH;
@@ -164,21 +164,27 @@
         window.__WEBGL_ERRORS.push('WEBGL_debug_renderer_info check failed: ' + e.message);
       }
 
-      function makeFloorTexture() {
+      // Procedural surface textures for glossy + matte stylized 3D look
+      function makeGlossyTileTexture() {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#263146';
+        const grad = ctx.createLinearGradient(0, 0, 256, 256);
+        grad.addColorStop(0, '#31415c');
+        grad.addColorStop(0.5, '#263349');
+        grad.addColorStop(1, '#1b2537');
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = '#141b29';
+        ctx.strokeStyle = '#121926';
         ctx.lineWidth = 4;
         ctx.strokeRect(2, 2, 124, 124);
         ctx.strokeRect(130, 2, 124, 124);
         ctx.strokeRect(2, 130, 124, 124);
         ctx.strokeRect(130, 130, 124, 124);
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.06)';
-        ctx.fillRect(14, 14, 54, 54);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.08)';
+        ctx.fillRect(10, 10, 62, 18);
+        ctx.fillRect(138, 138, 62, 18);
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
@@ -187,19 +193,19 @@
         return tex;
       }
 
-      function makeBirchWoodTexture() {
+      function makeWoodGrainTexture() {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#8b6342';
+        ctx.fillStyle = '#966b47';
         ctx.fillRect(0, 0, 256, 256);
-        ctx.strokeStyle = '#5c3e26';
+        ctx.strokeStyle = '#634227';
         ctx.lineWidth = 3;
-        for (let y = 14; y < 256; y += 20) {
+        for (let y = 12; y < 256; y += 18) {
           ctx.beginPath();
           ctx.moveTo(0, y);
-          ctx.bezierCurveTo(80, y - 5, 175, y + 5, 256, y);
+          ctx.bezierCurveTo(85, y - 6, 170, y + 6, 256, y);
           ctx.stroke();
         }
         const tex = new THREE.CanvasTexture(c);
@@ -210,17 +216,16 @@
         return tex;
       }
 
-      function makeWeaveTexture(baseHex, lineRgba) {
+      function makeFabricTexture(baseHex, highlightRgba) {
         const c = document.createElement('canvas');
         c.width = 128;
         c.height = 128;
         const ctx = c.getContext('2d');
         ctx.fillStyle = baseHex;
         ctx.fillRect(0, 0, 128, 128);
-        ctx.fillStyle = lineRgba;
-        for (let i = 0; i < 128; i += 8) {
-          ctx.fillRect(i, 0, 2, 128);
-          ctx.fillRect(0, i, 128, 2);
+        ctx.fillStyle = highlightRgba;
+        for (let y = 0; y < 128; y += 8) {
+          ctx.fillRect(0, y, 128, 2);
         }
         const tex = new THREE.CanvasTexture(c);
         tex.needsUpdate = true;
@@ -228,333 +233,383 @@
       }
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0b1222);
-      scene.fog = new THREE.FogExp2(0x0b1222, 0.022);
+      scene.background = new THREE.Color(0x0c1426);
+      scene.fog = new THREE.FogExp2(0x0c1426, 0.02);
 
       const camera = new THREE.PerspectiveCamera(46, WIDTH / HEIGHT, 0.1, 140);
-      camera.position.set(0, 2.3, 9.5);
+      camera.position.set(0, 2.2, 9.8);
       camera.lookAt(0, 1.8, -5.0);
 
-      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x261d29, 1.55);
-      hemiLight.position.set(0, 15, 0);
+      // Soft cinematic lighting + rim + shadow key light
+      const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x2b1d2e, 1.65);
+      hemiLight.position.set(0, 16, 0);
       scene.add(hemiLight);
 
-      const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.15);
-      keyLight.position.set(5.5, 12.0, 6.5);
+      const keyLight = new THREE.DirectionalLight(0xe0f2fe, 2.25);
+      keyLight.position.set(5.5, 12.5, 6.5);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.width = 1024;
       keyLight.shadow.mapSize.height = 1024;
       keyLight.shadow.camera.near = 1;
-      keyLight.shadow.camera.far = 42;
-      const shadowBound = 13;
-      keyLight.shadow.camera.left = -shadowBound;
-      keyLight.shadow.camera.right = shadowBound;
-      keyLight.shadow.camera.top = shadowBound;
-      keyLight.shadow.camera.bottom = -shadowBound;
+      keyLight.shadow.camera.far = 44;
+      const b = 14;
+      keyLight.shadow.camera.left = -b;
+      keyLight.shadow.camera.right = b;
+      keyLight.shadow.camera.top = b;
+      keyLight.shadow.camera.bottom = -b;
       scene.add(keyLight);
 
-      const coolFillLight = new THREE.PointLight(0x38bdf8, 3.6, 24);
-      coolFillLight.position.set(-4.2, 3.8, -2.5);
-      scene.add(coolFillLight);
+      const rimLight = new THREE.PointLight(0x38bdf8, 4.0, 26);
+      rimLight.position.set(-4.2, 3.8, -2.5);
+      scene.add(rimLight);
 
-      const nightRedLight = new THREE.PointLight(0xf43f5e, 3.2, 20);
-      nightRedLight.position.set(2.4, 3.4, -7.0);
-      scene.add(nightRedLight);
+      const horrorRedLight = new THREE.PointLight(0xf43f5e, 3.4, 22);
+      horrorRedLight.position.set(2.4, 3.3, -6.5);
+      scene.add(horrorRedLight);
 
-      const floorTex = makeFloorTexture();
-      const woodTex = makeBirchWoodTexture();
-      const jacketTex = makeWeaveTexture('#2563eb', 'rgba(255,255,255,0.08)');
-      const uniformTex = makeWeaveTexture('#1e3a8a', 'rgba(250,204,21,0.14)');
+      // Glossy & detailed 3D materials
+      const floorTex = makeGlossyTileTexture();
+      const woodTex = makeWoodGrainTexture();
+      const jacketTex = makeFabricTexture('#2563eb', 'rgba(255,255,255,0.12)');
+      const uniformTex = makeFabricTexture('#1e3a8a', 'rgba(253,224,71,0.16)');
 
-      const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.1 });
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0x182236, roughness: 0.88, metalness: 0.06 });
-      const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 0.92, metalness: 0.05 });
-      const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.74 });
-      const metalMat = new THREE.MeshStandardMaterial({ color: 0x526075, roughness: 0.45, metalness: 0.55 });
-      const fabricSofaMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.82 });
-      const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.55 });
+      const glossyFloorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.28,
+        metalness: 0.25
+      });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x192438, roughness: 0.85, metalness: 0.08 });
+      const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x111929, roughness: 0.9, metalness: 0.06 });
+      const glossyWoodMat = new THREE.MeshStandardMaterial({
+        map: woodTex,
+        roughness: 0.36,
+        metalness: 0.14
+      });
+      const glossyMetalMat = new THREE.MeshStandardMaterial({
+        color: 0x64748b,
+        roughness: 0.24,
+        metalness: 0.78
+      });
+      const sofaMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.78, metalness: 0.06 });
+      const lampShadeMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.45, metalness: 0.1 });
       const neonMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
-      const exitGlowMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
-      const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.52, metalness: 0.25 });
+      const exitSignMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+      const doorTrimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.35 });
 
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7cfa9, roughness: 0.62 });
-      const jacketMat = new THREE.MeshStandardMaterial({ map: jacketTex, roughness: 0.56 });
-      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.62 });
-      const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e2433, roughness: 0.72 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.15 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf8d2ad, roughness: 0.44, metalness: 0.05 });
+      const jacketMat = new THREE.MeshStandardMaterial({ map: jacketTex, roughness: 0.42, metalness: 0.12 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.46, metalness: 0.1 });
+      const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.68, metalness: 0.08 });
 
-      const staffUniformMat = new THREE.MeshStandardMaterial({ map: uniformTex, roughness: 0.62 });
-      const staffSkinMat = new THREE.MeshStandardMaterial({ color: 0xe6dec8, roughness: 0.66 });
-      const monsterSkinMat = new THREE.MeshStandardMaterial({ color: 0xd8cfc4, roughness: 0.58 });
-      const monsterLimbMat = new THREE.MeshStandardMaterial({ color: 0x2a1822, roughness: 0.64 });
+      const staffUniformMat = new THREE.MeshStandardMaterial({ map: uniformTex, roughness: 0.46, metalness: 0.14 });
+      const staffSkinMat = new THREE.MeshStandardMaterial({ color: 0xe8e1ce, roughness: 0.5, metalness: 0.08 });
+      const monsterCarapaceMat = new THREE.MeshStandardMaterial({
+        color: 0x2b1924,
+        roughness: 0.25,
+        metalness: 0.42
+      });
+      const monsterFleshMat = new THREE.MeshStandardMaterial({
+        color: 0xd8cec2,
+        roughness: 0.38,
+        metalness: 0.12
+      });
       const voidFaceMat = new THREE.MeshBasicMaterial({ color: 0x090b10 });
       const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xfda4af });
       const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
       const mouthMat = new THREE.MeshBasicMaterial({ color: 0x4c1d24 });
 
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 52), floorMat);
-      floor.position.set(0, -0.25, -14);
+      // Wide IKEA showroom corridor with depth
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 56), glossyFloorMat);
+      floor.position.set(0, -0.25, -15);
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 52), ceilingMat);
-      ceiling.position.set(0, 7.6, -14);
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(24, 0.5, 56), ceilingMat);
+      ceiling.position.set(0, 8.0, -15);
       scene.add(ceiling);
 
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(22, 8.2, 0.6), wallMat);
-      backWall.position.set(0, 3.8, -38);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 8.6, 0.6), wallMat);
+      backWall.position.set(0, 4.0, -41);
       backWall.receiveShadow = true;
       scene.add(backWall);
 
-      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.2, 52), wallMat);
-      leftWall.position.set(-10.5, 3.8, -14);
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.6, 56), wallMat);
+      leftWall.position.set(-11.5, 4.0, -15);
       scene.add(leftWall);
 
-      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.2, 52), wallMat);
-      rightWall.position.set(10.5, 3.8, -14);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8.6, 56), wallMat);
+      rightWall.position.set(11.5, 4.0, -15);
       scene.add(rightWall);
 
-      const neonTubes = [];
-      for (let z = 4; z >= -30; z -= 6.0) {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.14, 0.34), neonMat);
-        bar.position.set(0, 6.8, z);
-        scene.add(bar);
-        neonTubes.push(bar);
+      const neonBars = [];
+      for (let z = 4; z >= -32; z -= 6.0) {
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 0.46), glossyMetalMat);
+        housing.position.set(0, 7.15, z);
+        scene.add(housing);
+        const tube = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.14, 0.34), neonMat);
+        tube.position.set(0, 7.0, z);
+        scene.add(tube);
+        neonBars.push(tube);
       }
 
+      // Exit Doorway that recedes down the endless showroom
       const exitDoorGroup = new THREE.Group();
-      exitDoorGroup.position.set(0, 0, -18.0);
-      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.8, 0.35), doorFrameMat);
-      doorFrame.position.set(0, 1.9, 0);
+      exitDoorGroup.position.set(0, 0, -18.5);
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.9, 0.38), doorTrimMat);
+      doorFrame.position.set(0, 1.95, 0);
       doorFrame.castShadow = true;
-      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.5, 0.2), woodMat);
-      doorPanel.position.set(0, 1.75, 0.12);
-      const exitSign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.65, 0.25), exitGlowMat);
-      exitSign.position.set(0, 4.35, 0.1);
-      exitDoorGroup.add(doorFrame, doorPanel, exitSign);
+      const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.95, 3.55, 0.22), glossyWoodMat);
+      doorLeaf.position.set(0, 1.78, 0.12);
+      const exitSign = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.68, 0.26), exitSignMat);
+      exitSign.position.set(0, 4.45, 0.1);
+      exitDoorGroup.add(doorFrame, doorLeaf, exitSign);
       scene.add(exitDoorGroup);
 
-      const shelfGroup = new THREE.Group();
-      scene.add(shelfGroup);
-      const rackZList = [3.5, -2.5, -8.5, -14.5, -20.5, -26.5];
-      rackZList.forEach((rz, idx) => {
-        const leftRack = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.6, 3.6), idx % 2 === 0 ? woodMat : metalMat);
-        leftRack.position.set(-6.4, 2.3, rz);
-        leftRack.castShadow = true;
-        leftRack.receiveShadow = true;
-        shelfGroup.add(leftRack);
+      // Tall showroom racks, tables, chairs, lamps & sofa
+      const racksGroup = new THREE.Group();
+      scene.add(racksGroup);
+      const rackZs = [3.5, -2.5, -8.5, -14.5, -20.5, -26.5];
+      rackZs.forEach((rz, i) => {
+        const lRack = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.8, 3.6), i % 2 === 0 ? glossyWoodMat : glossyMetalMat);
+        lRack.position.set(-6.8, 2.4, rz);
+        lRack.castShadow = true;
+        lRack.receiveShadow = true;
+        racksGroup.add(lRack);
 
-        const rightRack = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.6, 3.6), idx % 2 === 0 ? metalMat : woodMat);
-        rightRack.position.set(6.4, 2.3, rz);
-        rightRack.castShadow = true;
-        rightRack.receiveShadow = true;
-        shelfGroup.add(rightRack);
+        const rRack = new THREE.Mesh(new THREE.BoxGeometry(2.3, 4.8, 3.6), i % 2 === 0 ? glossyMetalMat : glossyWoodMat);
+        rRack.position.set(6.8, 2.4, rz);
+        rRack.castShadow = true;
+        rRack.receiveShadow = true;
+        racksGroup.add(rRack);
       });
 
-      function createTableSet(x, z) {
+      function buildTableAndChairs(x, z) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
-        const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.4), woodMat);
-        top.position.set(0, 1.1, 0);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.45), glossyWoodMat);
+        top.position.set(0, 1.12, 0);
         top.castShadow = true;
         top.receiveShadow = true;
         g.add(top);
 
-        const legOffsets = [[-1.0, -0.55], [1.0, -0.55], [-1.0, 0.55], [1.0, 0.55]];
-        legOffsets.forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.1, 0.14), metalMat);
-          leg.position.set(lx, 0.55, lz);
+        [[-1.05, -0.58], [1.05, -0.58], [-1.05, 0.58], [1.05, 0.58]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 1.12, 12), glossyMetalMat);
+          leg.position.set(lx, 0.56, lz);
           leg.castShadow = true;
           g.add(leg);
         });
 
-        const chairPositions = [[-0.6, -1.05], [0.6, -1.05], [-0.6, 1.05], [0.6, 1.05]];
-        chairPositions.forEach(([cx, cz]) => {
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.68), fabricSofaMat);
-          seat.position.set(cx, 0.65, cz);
+        [[-0.65, -1.08], [0.65, -1.08], [-0.65, 1.08], [0.65, 1.08]].forEach(([cx, cz]) => {
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.14, 0.7), sofaMat);
+          seat.position.set(cx, 0.66, cz);
           seat.castShadow = true;
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.72, 0.12), fabricSofaMat);
-          back.position.set(cx, 1.02, cz + (cz > 0 ? 0.28 : -0.28));
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.76, 0.14), sofaMat);
+          back.position.set(cx, 1.04, cz + (cz > 0 ? 0.28 : -0.28));
           back.castShadow = true;
           g.add(seat, back);
         });
         return g;
       }
 
-      function createStandingLamp(x, z) {
+      function buildFloorLamp(x, z) {
         const g = new THREE.Group();
         g.position.set(x, 0, z);
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.12, 12), metalMat);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.12, 14), glossyMetalMat);
         base.position.set(0, 0.06, 0);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 10), metalMat);
-        pole.position.set(0, 1.18, 0);
-        pole.castShadow = true;
-        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.65, 14, 1, true), lampShadeMat);
-        shade.position.set(0, 2.45, 0);
-        g.add(base, pole, shade);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 12), glossyMetalMat);
+        stem.position.set(0, 1.24, 0);
+        stem.castShadow = true;
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.56, 0.68, 16, 1, true), lampShadeMat);
+        shade.position.set(0, 2.52, 0);
+        g.add(base, stem, shade);
         return g;
       }
 
-      scene.add(createTableSet(-3.3, -1.8));
-      scene.add(createTableSet(3.3, -6.8));
-      scene.add(createTableSet(-3.4, -12.2));
-      scene.add(createStandingLamp(-2.1, 1.2));
-      scene.add(createStandingLamp(2.3, -4.2));
-      scene.add(createStandingLamp(-2.2, -9.4));
+      scene.add(buildTableAndChairs(-3.5, -1.8));
+      scene.add(buildTableAndChairs(3.5, -7.0));
+      scene.add(buildTableAndChairs(-3.5, -12.4));
+      scene.add(buildFloorLamp(-2.2, 1.2));
+      scene.add(buildFloorLamp(2.4, -4.4));
+      scene.add(buildFloorLamp(-2.3, -9.6));
 
-      const sofaGroup = new THREE.Group();
-      sofaGroup.position.set(3.2, 0, -1.2);
-      const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.55, 1.05), fabricSofaMat);
-      sofaBase.position.set(0, 0.28, 0);
-      sofaBase.castShadow = true;
-      sofaBase.receiveShadow = true;
-      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.85, 0.28), fabricSofaMat);
-      sofaBack.position.set(0, 0.75, -0.38);
+      const sofa = new THREE.Group();
+      sofa.position.set(3.4, 0, -1.2);
+      const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.56, 1.08), sofaMat);
+      sofaSeat.position.set(0, 0.28, 0);
+      sofaSeat.castShadow = true;
+      sofaSeat.receiveShadow = true;
+      const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.88, 0.3), sofaMat);
+      sofaBack.position.set(0, 0.76, -0.39);
       sofaBack.castShadow = true;
-      sofaGroup.add(sofaBase, sofaBack);
-      scene.add(sofaGroup);
+      sofa.add(sofaSeat, sofaBack);
+      scene.add(sofa);
 
+      // Articulated 3D Survivor Character (anatomical volume, layered hair, expressive eyes/mouth, scarf, jacket, limbs)
       const survivor = new THREE.Group();
       survivor.position.set(-0.5, 0, 3.8);
       scene.add(survivor);
 
-      const survTorso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.24, 0.56), jacketMat);
-      survTorso.position.set(0, 1.32, 0);
+      const survTorso = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.26, 0.58), jacketMat);
+      survTorso.position.set(0, 1.33, 0);
       survTorso.castShadow = true;
       survivor.add(survTorso);
 
-      const survScarf = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.24, 0.68), scarfMat);
-      survScarf.position.set(0, 1.94, 0.02);
+      const survScarf = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.26, 0.7), scarfMat);
+      survScarf.position.set(0, 1.96, 0.02);
       survScarf.castShadow = true;
       survivor.add(survScarf);
 
       const survHeadGroup = new THREE.Group();
-      survHeadGroup.position.set(0, 2.48, 0.03);
+      survHeadGroup.position.set(0, 2.5, 0.03);
       survivor.add(survHeadGroup);
 
-      const survHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.88, 0.84), skinMat);
+      const survHead = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.9, 0.86), skinMat);
       survHead.castShadow = true;
       survHeadGroup.add(survHead);
 
-      const survHairCap = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.36, 0.92), hairMat);
-      survHairCap.position.set(0, 0.34, -0.02);
-      survHeadGroup.add(survHairCap);
+      const survHairCrown = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.36, 0.94), hairMat);
+      survHairCrown.position.set(0, 0.35, -0.02);
+      survHeadGroup.add(survHairCrown);
 
-      const survHairTuftL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.22), hairMat);
-      survHairTuftL.position.set(-0.24, 0.14, 0.42);
-      survHairTuftL.rotation.z = 0.22;
-      const survHairTuftR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.22), hairMat);
-      survHairTuftR.position.set(0.22, 0.14, 0.42);
-      survHairTuftR.rotation.z = -0.25;
-      survHeadGroup.add(survHairTuftL, survHairTuftR);
+      const survHairL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.24), hairMat);
+      survHairL.position.set(-0.25, 0.14, 0.43);
+      survHairL.rotation.z = 0.22;
+      const survHairR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.24), hairMat);
+      survHairR.position.set(0.24, 0.14, 0.43);
+      survHairR.rotation.z = -0.24;
+      survHeadGroup.add(survHairL, survHairR);
 
-      const survEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.08), eyeWhiteMat);
-      survEyeL.position.set(-0.2, 0.03, 0.43);
-      const survEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.08), eyeWhiteMat);
-      survEyeR.position.set(0.2, 0.03, 0.43);
+      const survEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.21, 0.08), eyeWhiteMat);
+      survEyeL.position.set(-0.21, 0.03, 0.44);
+      const survEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.21, 0.08), eyeWhiteMat);
+      survEyeR.position.set(0.21, 0.03, 0.44);
 
       const survPupilL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.1), pupilMat);
-      survPupilL.position.set(-0.2, 0.03, 0.46);
+      survPupilL.position.set(-0.21, 0.03, 0.47);
       const survPupilR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.1), pupilMat);
-      survPupilR.position.set(0.2, 0.03, 0.46);
+      survPupilR.position.set(0.21, 0.03, 0.47);
 
-      const survMouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.09), mouthMat);
-      survMouth.position.set(0, -0.24, 0.43);
+      const survMouth = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.12, 0.09), mouthMat);
+      survMouth.position.set(0, -0.25, 0.44);
       survHeadGroup.add(survEyeL, survEyeR, survPupilL, survPupilR, survMouth);
 
-      const survArmGeo = new THREE.BoxGeometry(0.28, 0.96, 0.3);
+      const survArmGeo = new THREE.BoxGeometry(0.29, 0.98, 0.31);
       const survArmLPivot = new THREE.Group();
-      survArmLPivot.position.set(-0.62, 1.82, 0);
+      survArmLPivot.position.set(-0.64, 1.84, 0);
       const survArmL = new THREE.Mesh(survArmGeo, jacketMat);
       survArmL.position.set(0, -0.4, 0);
       survArmL.castShadow = true;
       survArmLPivot.add(survArmL);
 
       const survArmRPivot = new THREE.Group();
-      survArmRPivot.position.set(0.62, 1.82, 0);
+      survArmRPivot.position.set(0.64, 1.84, 0);
       const survArmR = new THREE.Mesh(survArmGeo, jacketMat);
       survArmR.position.set(0, -0.4, 0);
       survArmR.castShadow = true;
       survArmRPivot.add(survArmR);
 
-      const survLegGeo = new THREE.BoxGeometry(0.32, 0.72, 0.34);
+      const survLegGeo = new THREE.BoxGeometry(0.33, 0.74, 0.35);
       const survLegLPivot = new THREE.Group();
-      survLegLPivot.position.set(-0.24, 0.68, 0);
+      survLegLPivot.position.set(-0.24, 0.7, 0);
       const survLegL = new THREE.Mesh(survLegGeo, trouserMat);
-      survLegL.position.set(0, -0.34, 0);
+      survLegL.position.set(0, -0.35, 0);
       survLegL.castShadow = true;
       survLegLPivot.add(survLegL);
 
       const survLegRPivot = new THREE.Group();
-      survLegRPivot.position.set(0.24, 0.68, 0);
+      survLegRPivot.position.set(0.24, 0.7, 0);
       const survLegR = new THREE.Mesh(survLegGeo, trouserMat);
-      survLegR.position.set(0, -0.34, 0);
+      survLegR.position.set(0, -0.35, 0);
       survLegR.castShadow = true;
       survLegRPivot.add(survLegR);
 
       survivor.add(survArmLPivot, survArmRPivot, survLegLPivot, survLegRPivot);
 
-      const staffEntity = new THREE.Group();
-      staffEntity.position.set(0.6, 0, -11.5);
-      scene.add(staffEntity);
+      // Articulated 3D SCP-3008-1 Staff / Horror Entity + Multi-Legged Crawler Articulation
+      const entity = new THREE.Group();
+      entity.position.set(0.6, 0, -11.5);
+      scene.add(entity);
 
-      const staffTorso = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.85, 0.56), staffUniformMat);
-      staffTorso.position.set(0, 1.72, 0);
-      staffTorso.castShadow = true;
-      staffEntity.add(staffTorso);
+      const entTorso = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.9, 0.58), staffUniformMat);
+      entTorso.position.set(0, 1.75, 0);
+      entTorso.castShadow = true;
+      entity.add(entTorso);
 
-      const staffHeadGroup = new THREE.Group();
-      staffHeadGroup.position.set(0, 3.05, 0.04);
-      staffEntity.add(staffHeadGroup);
+      const entHeadGroup = new THREE.Group();
+      entHeadGroup.position.set(0, 3.1, 0.04);
+      entity.add(entHeadGroup);
 
-      const staffHead = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.78), staffSkinMat);
-      staffHead.castShadow = true;
-      staffHeadGroup.add(staffHead);
+      const entHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.94, 0.8), staffSkinMat);
+      entHead.castShadow = true;
+      entHeadGroup.add(entHead);
 
-      const staffFaceVoid = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.72, 0.09), voidFaceMat);
-      staffFaceVoid.position.set(0, -0.02, 0.38);
-      staffHeadGroup.add(staffFaceVoid);
+      const entFaceVoid = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.74, 0.09), voidFaceMat);
+      entFaceVoid.position.set(0, -0.02, 0.39);
+      entHeadGroup.add(entFaceVoid);
 
-      const staffEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.11), eyeGlowMat);
-      staffEyeL.position.set(-0.17, 0.06, 0.42);
-      const staffEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.11), eyeGlowMat);
-      staffEyeR.position.set(0.17, 0.06, 0.42);
-      const staffJaw = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.11), mouthMat);
-      staffJaw.position.set(0, -0.24, 0.41);
-      staffHeadGroup.add(staffEyeL, staffEyeR, staffJaw);
+      const entEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.11), eyeGlowMat);
+      entEyeL.position.set(-0.18, 0.06, 0.43);
+      const entEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.11), eyeGlowMat);
+      entEyeR.position.set(0.18, 0.06, 0.43);
+      const entJaw = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.11), mouthMat);
+      entJaw.position.set(0, -0.24, 0.42);
+      entHeadGroup.add(entEyeL, entEyeR, entJaw);
 
-      const staffArmGeo = new THREE.BoxGeometry(0.24, 1.52, 0.26);
-      const staffArmLPivot = new THREE.Group();
-      staffArmLPivot.position.set(-0.64, 2.45, 0);
-      const staffArmL = new THREE.Mesh(staffArmGeo, monsterLimbMat);
-      staffArmL.position.set(0, -0.68, 0.1);
-      staffArmL.castShadow = true;
-      staffArmLPivot.add(staffArmL);
+      const entArmGeo = new THREE.BoxGeometry(0.25, 1.56, 0.27);
+      const entArmLPivot = new THREE.Group();
+      entArmLPivot.position.set(-0.66, 2.5, 0);
+      const entArmL = new THREE.Mesh(entArmGeo, monsterCarapaceMat);
+      entArmL.position.set(0, -0.7, 0.12);
+      entArmL.castShadow = true;
+      entArmLPivot.add(entArmL);
 
-      const staffArmRPivot = new THREE.Group();
-      staffArmRPivot.position.set(0.64, 2.45, 0);
-      const staffArmR = new THREE.Mesh(staffArmGeo, monsterLimbMat);
-      staffArmR.position.set(0, -0.68, 0.1);
-      staffArmR.castShadow = true;
-      staffArmRPivot.add(staffArmR);
+      const entArmRPivot = new THREE.Group();
+      entArmRPivot.position.set(0.66, 2.5, 0);
+      const entArmR = new THREE.Mesh(entArmGeo, monsterCarapaceMat);
+      entArmR.position.set(0, -0.7, 0.12);
+      entArmR.castShadow = true;
+      entArmRPivot.add(entArmR);
 
-      const staffLegGeo = new THREE.BoxGeometry(0.32, 0.88, 0.34);
-      const staffLegLPivot = new THREE.Group();
-      staffLegLPivot.position.set(-0.24, 0.78, 0);
-      const staffLegL = new THREE.Mesh(staffLegGeo, staffUniformMat);
-      staffLegL.position.set(0, -0.4, 0);
-      staffLegL.castShadow = true;
-      staffLegLPivot.add(staffLegL);
+      // Articulated spider-like night appendages extending from entity's lower/mid frame at night
+      const spiderLegs = [];
+      for (let side = -1; side <= 1; side += 2) {
+        for (let idx = 0; idx < 3; idx++) {
+          const legPivot = new THREE.Group();
+          legPivot.position.set(side * 0.56, 1.15 + idx * 0.32, (idx - 1) * 0.26);
+          const upperLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.15, 10), monsterCarapaceMat);
+          upperLeg.position.set(side * 0.45, 0.22, 0);
+          upperLeg.rotation.z = -side * 0.72;
+          upperLeg.castShadow = true;
 
-      const staffLegRPivot = new THREE.Group();
-      staffLegRPivot.position.set(0.24, 0.78, 0);
-      const staffLegR = new THREE.Mesh(staffLegGeo, staffUniformMat);
-      staffLegR.position.set(0, -0.4, 0);
-      staffLegR.castShadow = true;
-      staffLegRPivot.add(staffLegR);
+          const lowerLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.02, 1.25, 10), monsterCarapaceMat);
+          lowerLeg.position.set(side * 0.95, -0.35, 0.12);
+          lowerLeg.rotation.z = side * 0.42;
+          lowerLeg.castShadow = true;
 
-      staffEntity.add(staffArmLPivot, staffArmRPivot, staffLegLPivot, staffLegRPivot);
+          legPivot.add(upperLeg, lowerLeg);
+          entity.add(legPivot);
+          spiderLegs.push({ pivot: legPivot, side: side, phase: idx * 1.15 + (side > 0 ? 0.5 : 0) });
+        }
+      }
+
+      const entLegGeo = new THREE.BoxGeometry(0.32, 0.9, 0.34);
+      const entLegLPivot = new THREE.Group();
+      entLegLPivot.position.set(-0.25, 0.8, 0);
+      const entLegL = new THREE.Mesh(entLegGeo, staffUniformMat);
+      entLegL.position.set(0, -0.4, 0);
+      entLegL.castShadow = true;
+      entLegLPivot.add(entLegL);
+
+      const entLegRPivot = new THREE.Group();
+      entLegRPivot.position.set(0.25, 0.8, 0);
+      const entLegR = new THREE.Mesh(entLegGeo, staffUniformMat);
+      entLegR.position.set(0, -0.4, 0);
+      entLegR.castShadow = true;
+      entLegRPivot.add(entLegR);
+
+      entity.add(entArmLPivot, entArmRPivot, entLegLPivot, entLegRPivot);
 
       function hasNonEmptyPixels() {
         try {
@@ -599,9 +654,9 @@
         const st = (window.TL && typeof window.TL.getState === 'function')
           ? window.TL.getState(clampedT)
           : {
-              badge: 'SCENE 1 · LORONG SHOWROOM TAK BERUJUNG',
+              badge: 'BABAK 1 · LORONG TANPA UJUNG',
               role: 'CATATAN PENYINTAS',
-              subtitle: 'Aku masuk mencari pintu keluar, tapi lorong ini terus menyambung ke dalam kabut.',
+              subtitle: 'Pintu keluar yang tadi kulihat kini hilang di balik lorong yang terus memanjang.',
               survX: -0.5,
               survZ: 3.8,
               survYaw: 0,
@@ -612,10 +667,10 @@
               entYaw: 0,
               entLean: 0.05,
               entHorrorScale: 1.0,
-              exitZ: -18.0,
-              nightFactor: 0.2,
+              exitZ: -18.5,
+              nightFactor: 0.15,
               neonFlicker: 1.0,
-              camPos: [0, 2.3, 9.5],
+              camPos: [0, 2.2, 9.8],
               camLook: [0, 1.8, -5.0]
             };
 
@@ -624,26 +679,26 @@
         subRole.textContent = st.role;
         subText.textContent = st.subtitle;
 
-        const nf = st.nightFactor !== undefined ? st.nightFactor : 0.2;
+        const nf = st.nightFactor !== undefined ? st.nightFactor : 0.15;
         const flicker = st.neonFlicker !== undefined ? st.neonFlicker : 1.0;
 
         scene.background.setRGB(
-          0.043 + nf * 0.055,
-          0.070 - nf * 0.032,
-          0.133 - nf * 0.068
+          0.047 + nf * 0.052,
+          0.078 - nf * 0.036,
+          0.149 - nf * 0.078
         );
         scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.021 + nf * 0.022;
+        scene.fog.density = 0.019 + nf * 0.022;
 
-        neonTubes.forEach((tube, i) => {
-          const wave = 0.72 + 0.28 * Math.sin(clampedT * 9.5 + i * 1.7);
+        neonBars.forEach((tube, i) => {
+          const wave = 0.74 + 0.26 * Math.sin(clampedT * 9.5 + i * 1.7);
           const vis = flicker > 0.35 ? wave * (1 - nf * 0.55) : 0.14;
           tube.scale.set(1, Math.max(0.12, vis), 1);
         });
 
-        keyLight.intensity = (2.15 - nf * 1.25) * (0.7 + 0.3 * flicker);
-        coolFillLight.intensity = 3.6 * (1 - nf * 0.6);
-        nightRedLight.intensity = 1.4 + nf * 4.2 + Math.abs(Math.sin(clampedT * 5.0)) * 1.2;
+        keyLight.intensity = (2.25 - nf * 1.3) * (0.72 + 0.28 * flicker);
+        rimLight.intensity = 4.0 * (1 - nf * 0.55);
+        horrorRedLight.intensity = 1.5 + nf * 4.4 + Math.abs(Math.sin(clampedT * 5.2)) * 1.2;
 
         exitDoorGroup.position.z = st.exitZ;
         exitDoorGroup.position.x = Math.sin(clampedT * 1.1) * 1.2;
@@ -657,30 +712,37 @@
         survLegRPivot.rotation.x = -walk * 0.66;
         survArmLPivot.rotation.x = -walk * 0.56;
         survArmRPivot.rotation.x = walk * 0.56;
-        survHeadGroup.rotation.y = Math.sin(clampedT * 2.4) * 0.36;
-        survHeadGroup.rotation.x = Math.sin(clampedT * 3.8) * 0.1;
+        survHeadGroup.rotation.y = Math.sin(clampedT * 2.5) * 0.36;
+        survHeadGroup.rotation.x = Math.sin(clampedT * 3.9) * 0.1;
         survMouth.scale.y = st.survMouthScale || 1.0;
 
-        const stalk = Math.sin(clampedT * 4.6 + 0.7);
+        const stalk = Math.sin(clampedT * 5.0 + 0.7);
         const hScale = st.entHorrorScale || 1.0;
-        staffEntity.position.x = st.entX;
-        staffEntity.position.z = st.entZ;
-        staffEntity.position.y = Math.abs(stalk) * 0.08;
-        staffEntity.rotation.y = st.entYaw;
-        staffEntity.rotation.x = st.entLean || 0.05;
-        staffEntity.scale.set(1 + (hScale - 1) * 0.25, hScale, 1 + (hScale - 1) * 0.2);
+        entity.position.x = st.entX;
+        entity.position.z = st.entZ;
+        entity.position.y = Math.abs(stalk) * 0.09;
+        entity.rotation.y = st.entYaw;
+        entity.rotation.x = st.entLean || 0.05;
+        entity.scale.set(1 + (hScale - 1) * 0.25, hScale, 1 + (hScale - 1) * 0.2);
 
-        staffHead.material = nf > 0.55 ? monsterSkinMat : staffSkinMat;
-        staffArmL.material = nf > 0.5 ? monsterLimbMat : staffSkinMat;
-        staffArmR.material = nf > 0.5 ? monsterLimbMat : staffSkinMat;
-        staffJaw.scale.y = 1 + nf * 2.2;
+        entHead.material = nf > 0.55 ? monsterFleshMat : staffSkinMat;
+        entArmL.material = nf > 0.45 ? monsterCarapaceMat : staffSkinMat;
+        entArmR.material = nf > 0.45 ? monsterCarapaceMat : staffSkinMat;
+        entJaw.scale.y = 1 + nf * 2.4;
 
-        staffLegLPivot.rotation.x = stalk * 0.48;
-        staffLegRPivot.rotation.x = -stalk * 0.48;
-        staffArmLPivot.rotation.x = -0.35 - nf * 0.45 + Math.sin(clampedT * 3.4) * 0.25;
-        staffArmRPivot.rotation.x = -0.35 - nf * 0.45 - Math.sin(clampedT * 3.4) * 0.25;
-        staffHeadGroup.rotation.z = Math.sin(clampedT * 2.8) * (0.14 + nf * 0.16);
-        staffHeadGroup.rotation.y = Math.cos(clampedT * 2.1) * 0.28;
+        spiderLegs.forEach((lg) => {
+          const legPhase = clampedT * 7.2 + lg.phase;
+          lg.pivot.visible = nf > 0.35;
+          lg.pivot.rotation.y = Math.sin(legPhase) * 0.38 * nf;
+          lg.pivot.rotation.z = Math.cos(legPhase) * 0.24 * nf;
+        });
+
+        entLegLPivot.rotation.x = stalk * 0.5;
+        entLegRPivot.rotation.x = -stalk * 0.5;
+        entArmLPivot.rotation.x = -0.35 - nf * 0.48 + Math.sin(clampedT * 3.6) * 0.26;
+        entArmRPivot.rotation.x = -0.35 - nf * 0.48 - Math.sin(clampedT * 3.6) * 0.26;
+        entHeadGroup.rotation.z = Math.sin(clampedT * 2.9) * (0.14 + nf * 0.18);
+        entHeadGroup.rotation.y = Math.cos(clampedT * 2.2) * 0.3;
 
         camera.position.set(st.camPos[0], st.camPos[1], st.camPos[2]);
         camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
