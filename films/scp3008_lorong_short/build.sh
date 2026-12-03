@@ -83,7 +83,7 @@ if command -v node >/dev/null 2>&1; then
   node "$OUT_DIR/build_overlays.js" "$OVERLAYS_DIR" "$CONVERTER_BIN" || true
 fi
 
-# Capture true 3D WebGL frames via headless Chromium + SwiftShader
+# Capture deterministic 3D WebGL frames via headless Chromium + SwiftShader
 CAPTURED=0
 BROWSER_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
 
@@ -100,7 +100,7 @@ const browserBin = process.argv[4];
 const duration = Number(process.argv[5] || 80);
 const fps = Number(process.argv[6] || 12);
 const totalFrames = Math.max(1, Math.round(duration * fps));
-const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 240000);
+const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 300000);
 const startTime = Date.now();
 
 const mimeTypes = {
@@ -128,6 +128,39 @@ server.listen(0, '127.0.0.1', () => {
   const baseUrl = `http://127.0.0.1:${port}/index.html`;
   let okCount = 0;
 
+  // Step 1: WebGL & scene initialization probe at t=0
+  let sceneVerified = false;
+  for (let attempt = 0; attempt < 3 && !sceneVerified; attempt++) {
+    try {
+      const probeStdout = execFileSync(
+        browserBin,
+        [
+          '--headless=new',
+          '--enable-webgl',
+          '--use-gl=angle',
+          '--use-angle=swiftshader',
+          '--enable-unsafe-swiftshader',
+          '--ignore-gpu-blocklist',
+          '--no-sandbox',
+          '--disable-dev-shm-usage',
+          '--window-size=1080,1920',
+          '--virtual-time-budget=800',
+          '--dump-dom',
+          `${baseUrl}?t=0.000`
+        ],
+        { encoding: 'utf8', timeout: 8000 }
+      );
+      if (probeStdout.includes('THREE.WebGLRenderer') && !probeStdout.includes('webglcontextlost event fired')) {
+        sceneVerified = true;
+      }
+    } catch (err) {
+      if (attempt === 2) {
+        console.error('WebGL scene init probe warning:', err && err.message ? err.message : err);
+      }
+    }
+  }
+
+  // Step 2: Deterministic frame-by-frame capture for full 80s timeline
   for (let i = 0; i < totalFrames; i++) {
     if (Date.now() - startTime > maxTotalMs) {
       console.error(`Capture time guard reached at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
@@ -140,20 +173,20 @@ server.listen(0, '127.0.0.1', () => {
       execFileSync(
         browserBin,
         [
-          '--headless',
-          '--disable-gpu',
+          '--headless=new',
+          '--enable-webgl',
           '--use-gl=angle',
           '--use-angle=swiftshader',
-          '--enable-webgl',
+          '--enable-unsafe-swiftshader',
           '--ignore-gpu-blocklist',
           '--no-sandbox',
           '--disable-dev-shm-usage',
           '--window-size=1080,1920',
-          '--virtual-time-budget=350',
+          '--virtual-time-budget=500',
           `--screenshot=${outFile}`,
           url
         ],
-        { stdio: 'ignore', timeout: 4500 }
+        { stdio: 'ignore', timeout: 5500 }
       );
       if (fs.existsSync(outFile) && fs.statSync(outFile).size > 2048) {
         okCount++;
@@ -167,7 +200,7 @@ server.listen(0, '127.0.0.1', () => {
     }
   }
 
-  console.log(`Captured 3D WebGL frames: ${okCount} / ${totalFrames}`);
+  console.log(`Captured 3D WebGL frames: ${okCount} / ${totalFrames} (sceneVerified=${sceneVerified})`);
   server.close();
 });
 EOF
@@ -189,4 +222,4 @@ ffmpeg -y -framerate "$FPS" -pattern_type glob -i "$FRAMES_DIR/frame_*.png" -i "
 cp "$OUT_DIR/video.mp4" "$OUT_DIR/final.mp4"
 cp "$OUT_DIR/video.mp4" "$HERE/test.mp4"
 
-echo "=== Build Complete (True 3D WebGL): $OUT_DIR/final.mp4 (${DURATION}s, ${WIDTH}x${HEIGHT}) ==="
+echo "=== Build Complete (True 3D WebGL): $OUT_DIR/final.mp4 (${DURATION}s, ${WIDTH}x${HEIGHT}, frames=${CAPTURED}) ==="
