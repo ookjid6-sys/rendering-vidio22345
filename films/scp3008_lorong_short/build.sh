@@ -83,7 +83,7 @@ if command -v node >/dev/null 2>&1; then
   node "$OUT_DIR/build_overlays.js" "$OVERLAYS_DIR" "$CONVERTER_BIN" || true
 fi
 
-# Capture deterministic 3D WebGL frames via persistent headless Chromium + SwiftShader
+# Capture deterministic 3D WebGL frames via headless Chromium + SwiftShader
 CAPTURED=0
 BROWSER_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
 
@@ -92,8 +92,7 @@ if [ -n "$BROWSER_BIN" ] && command -v node >/dev/null 2>&1; then
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync, spawn } = require('child_process');
-const net = require('net');
+const { execFileSync } = require('child_process');
 
 const rootDir = process.argv[2];
 const framesDir = process.argv[3];
@@ -101,7 +100,7 @@ const browserBin = process.argv[4];
 const duration = Number(process.argv[5] || 80);
 const fps = Number(process.argv[6] || 12);
 const totalFrames = Math.max(1, Math.round(duration * fps));
-const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 300000);
+const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 240000);
 const startTime = Date.now();
 
 const mimeTypes = {
@@ -124,172 +123,13 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-function getFreePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.listen(0, '127.0.0.1', () => {
-      const p = srv.address().port;
-      srv.close(() => resolve(p));
-    });
-    srv.on('error', reject);
-  });
-}
-
-function sendCdpCommand(ws, id, method, params) {
-  return new Promise((resolve, reject) => {
-    const onMessage = (raw) => {
-      try {
-        const msg = JSON.parse(String(raw));
-        if (msg.id === id) {
-          ws.off('message', onMessage);
-          if (msg.error) reject(new Error(msg.error.message || method));
-          else resolve(msg.result);
-        }
-      } catch (_) {}
-    };
-    ws.on('message', onMessage);
-    ws.send(JSON.stringify({ id, method, params: params || {} }));
-  });
-}
-
-async function waitForDevToolsWs(port, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
-      if (res.ok) {
-        const list = await res.json();
-        const page = Array.isArray(list) ? (list.find((t) => t.type === 'page') || list[0]) : null;
-        if (page && page.webSocketDebuggerUrl) {
-          return page.webSocketDebuggerUrl;
-        }
-      }
-    } catch (_) {}
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  return null;
-}
-
-async function captureWithPersistentCdp(baseUrl) {
-  const cdpPort = await getFreePort();
-  const profileDir = path.join(framesDir, '.cdp-profile');
-  fs.mkdirSync(profileDir, { recursive: true });
-
-  const proc = spawn(
-    browserBin,
-    [
-      '--headless=new',
-      `--remote-debugging-port=${cdpPort}`,
-      `--user-data-dir=${profileDir}`,
-      '--enable-webgl',
-      '--use-gl=angle',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--ignore-gpu-blocklist',
-      '--no-sandbox',
-      '--disable-dev-shm-usage',
-      '--window-size=1080,1920',
-      'about:blank'
-    ],
-    { stdio: 'ignore' }
-  );
-
+server.listen(0, '127.0.0.1', () => {
+  const port = server.address().port;
+  const baseUrl = `http://127.0.0.1:${port}/index.html`;
   let okCount = 0;
+
   let sceneVerified = false;
-  let msgId = 1;
-  let ws = null;
-
-  try {
-    const wsUrl = await waitForDevToolsWs(cdpPort, 12000);
-    if (!wsUrl || typeof WebSocket === 'undefined') {
-      throw new Error('CDP WebSocket endpoint unavailable');
-    }
-
-    ws = new WebSocket(wsUrl);
-    await new Promise((resolve, reject) => {
-      ws.addEventListener('open', resolve, { once: true });
-      ws.addEventListener('error', reject, { once: true });
-    });
-
-    const cdp = (method, params) => sendCdpCommand(ws, msgId++, method, params);
-    await cdp('Page.enable');
-    await cdp('Runtime.enable');
-    await cdp('Emulation.setDeviceMetricsOverride', {
-      width: 1080,
-      height: 1920,
-      deviceScaleFactor: 1,
-      mobile: false
-    });
-
-    await cdp('Page.navigate', { url: `${baseUrl}?t=0.000` });
-    await new Promise((r) => setTimeout(r, 600));
-
-    const initCheck = await cdp('Runtime.evaluate', {
-      expression: `JSON.stringify({
-        ready: Boolean(window.__SCENE_READY),
-        frameOk: Boolean(window.__FRAME_RENDERED_OK),
-        lost: Boolean(window.__CONTEXT_LOST),
-        info: window.__SCENE_INFO || null,
-        errors: window.__WEBGL_ERRORS || []
-      })`,
-      returnByValue: true
-    });
-    const parsedInit = JSON.parse(initCheck.result && initCheck.result.value ? initCheck.result.value : '{}');
-    sceneVerified = Boolean(parsedInit.ready && parsedInit.frameOk && !parsedInit.lost && parsedInit.info && parsedInit.info.rendererType === 'THREE.WebGLRenderer');
-    if (parsedInit.info) {
-      console.log('WebGL Scene Info:', JSON.stringify(parsedInit.info));
-    }
-
-    for (let i = 0; i < totalFrames; i++) {
-      if (Date.now() - startTime > maxTotalMs) {
-        console.error(`Capture time guard reached at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
-        break;
-      }
-      const t = (i / fps).toFixed(3);
-      const outFile = path.join(framesDir, `frame_${String(i).padStart(5, '0')}.png`);
-      try {
-        const evalRes = await cdp('Runtime.evaluate', {
-          expression: `(() => {
-            if (typeof window.__renderAtTime === 'function') {
-              window.__renderAtTime(${t});
-            }
-            return Boolean(window.__FRAME_RENDERED_OK && !window.__CONTEXT_LOST);
-          })()`,
-          returnByValue: true
-        });
-        const frameOk = Boolean(evalRes && evalRes.result && evalRes.result.value);
-        if (!frameOk) {
-          continue;
-        }
-        const shot = await cdp('Page.captureScreenshot', { format: 'png' });
-        if (shot && shot.data) {
-          const buf = Buffer.from(shot.data, 'base64');
-          if (buf.length > 2048) {
-            fs.writeFileSync(outFile, buf);
-            okCount++;
-          }
-        }
-      } catch (_) {
-        if (fs.existsSync(outFile)) {
-          try { fs.unlinkSync(outFile); } catch (_) {}
-        }
-      }
-    }
-  } finally {
-    if (ws) {
-      try { ws.close(); } catch (_) {}
-    }
-    try { proc.kill('SIGKILL'); } catch (_) {}
-    try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch (_) {}
-  }
-
-  return { okCount, sceneVerified };
-}
-
-async function captureWithCliFallback(baseUrl) {
-  let okCount = 0;
-  let sceneVerified = false;
-  for (let attempt = 0; attempt < 3 && !sceneVerified; attempt++) {
+  for (let attempt = 0; attempt < 2 && !sceneVerified; attempt++) {
     try {
       const probeStdout = execFileSync(
         browserBin,
@@ -303,11 +143,11 @@ async function captureWithCliFallback(baseUrl) {
           '--no-sandbox',
           '--disable-dev-shm-usage',
           '--window-size=1080,1920',
-          '--virtual-time-budget=800',
+          '--virtual-time-budget=600',
           '--dump-dom',
           `${baseUrl}?t=0.000`
         ],
-        { encoding: 'utf8', timeout: 8000 }
+        { encoding: 'utf8', timeout: 7000 }
       );
       if (probeStdout.includes('THREE.WebGLRenderer') && !probeStdout.includes('webglcontextlost event fired')) {
         sceneVerified = true;
@@ -336,11 +176,11 @@ async function captureWithCliFallback(baseUrl) {
           '--no-sandbox',
           '--disable-dev-shm-usage',
           '--window-size=1080,1920',
-          '--virtual-time-budget=500',
+          '--virtual-time-budget=350',
           `--screenshot=${outFile}`,
           url
         ],
-        { stdio: 'ignore', timeout: 5500 }
+        { stdio: 'ignore', timeout: 4500 }
       );
       if (fs.existsSync(outFile) && fs.statSync(outFile).size > 2048) {
         okCount++;
@@ -353,25 +193,8 @@ async function captureWithCliFallback(baseUrl) {
       }
     }
   }
-  return { okCount, sceneVerified };
-}
 
-server.listen(0, '127.0.0.1', async () => {
-  const port = server.address().port;
-  const baseUrl = `http://127.0.0.1:${port}/index.html`;
-  let res = { okCount: 0, sceneVerified: false };
-
-  try {
-    res = await captureWithPersistentCdp(baseUrl);
-  } catch (err) {
-    console.error('Persistent CDP capture fallback:', err && err.message ? err.message : err);
-  }
-
-  if (res.okCount === 0) {
-    res = await captureWithCliFallback(baseUrl);
-  }
-
-  console.log(`Captured 3D WebGL frames: ${res.okCount} / ${totalFrames} (sceneVerified=${res.sceneVerified})`);
+  console.log(`Captured 3D WebGL frames: ${okCount} / ${totalFrames} (sceneVerified=${sceneVerified})`);
   server.close();
 });
 EOF
