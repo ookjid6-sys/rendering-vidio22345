@@ -1,0 +1,3 @@
+Voice: Microsoft Edge neural TTS via edge-tts (id-ID-GadisNeural, id-ID-ArdiNeural); fallback espeak-ng.
+Music/SFX: original, synthesized with numpy/scipy (tools.py).
+Visual: drawn in code (Canvas 2D). Cerita fiksi orisinal bergaya SCP; "SCP-4471" fiktif.
