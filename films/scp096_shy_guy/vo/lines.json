@@ -1,0 +1,8 @@
+[
+  { "id": "narr_01",    "who": "NARATOR", "t": 1.2,  "max": 6.7,  "target_sec": 5.0, "text": "Berkas nol sembilan enam. Jangan pernah melihat wajahnya. Bahkan lewat sebuah foto.", "direction": "Datar, dingin, berbisik jelas seperti pembaca laporan Foundation. Jeda singkat setelah 'enam'." },
+  { "id": "narr_02",    "who": "NARATOR", "t": 7.8,  "max": 14.0, "target_sec": 5.6, "text": "Selama tak seorang pun menatap wajahnya, ia hanya duduk. Diam. Menangis pelan.", "direction": "Lebih lembut dan lambat, ada empati samar. 'Diam.' dan 'Menangis pelan.' dipisah jeda." },
+  { "id": "petugas_01", "who": "PETUGAS", "t": 15.8, "max": 21.2, "target_sec": 4.8, "text": "Pusat kendali, detak jantung subjek naik. Seseorang baru saja melihat fotonya.", "direction": "Berbisik tegang lewat radio, napas tertahan, makin cepat di akhir. Efek radio ditambahkan otomatis oleh mixer." },
+  { "id": "scream_01",  "who": "SCP096",  "t": 22.0, "max": 25.6, "target_sec": 3.0, "text": "[jeritan]", "direction": "Jeritan serak, melengking, pecah, bukan kata. Mulai tiba-tiba tanpa napas awal, makin parau, putus mendadak." },
+  { "id": "petugas_02", "who": "PETUGAS", "t": 26.4, "max": 32.0, "target_sec": 4.6, "text": "Pintu jebol! Semua mundur, jangan lihat ke arahnya!", "direction": "Panik, berteriak ke radio, suara pecah. Efek radio ditambahkan otomatis." },
+  { "id": "narr_03",    "who": "NARATOR", "t": 34.3, "max": 39.3, "target_sec": 4.0, "text": "Satu tatapan sudah cukup. Dan kini, ia berjalan ke arahmu.", "direction": "Sangat pelan dan datar, hampir berbisik, tekanan pada 'ke arahmu'. Jangan menaikkan nada di akhir." }
+]
