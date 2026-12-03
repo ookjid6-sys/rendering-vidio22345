@@ -1,0 +1,8 @@
+Konsep & karakter: SCP-096 "The Shy Guy" — SCP Foundation wiki (http://scp-wiki.wikidot.com/scp-096), lisensi CC BY-SA 3.0.
+  Film ini adalah karya turunan; jika dipublikasikan, cantumkan atribusi ke halaman SCP-096 dan para penulisnya,
+  dan bagikan dengan lisensi yang sama (CC BY-SA 3.0). Nama "SCP Foundation" bukan merek Anthropic/Lemo.
+Gambar 3D: dibuat dengan kode (three.js r170, MIT) — primitif prosedural, tanpa aset gambar/model pihak ketiga.
+  three.js dan addons dimuat dari cdn.jsdelivr.net saat render.
+Musik & efek suara: asli, disintesis dengan numpy/scipy di tools.py (tanpa sampel pihak ketiga).
+Narasi & dialog: rekaman buatan pengguna (Google AI Studio) di vo/ — pengguna bertanggung jawab atas hak dan ketentuan layanan.
+Font: tidak ada font eksternal (monospace & sans-serif bawaan sistem untuk label & subtitle).
