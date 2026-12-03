@@ -432,20 +432,25 @@
         renderer.render(scene, camera);
       };
 
-      // Initial render at t = 0
-      window.__renderAtTime(0);
-
-      // Also run live requestAnimationFrame when viewed interactively
-      let startTime = null;
-      function animate(now) {
-        if (!startTime) startTime = now;
-        const elapsed = ((now - startTime) / 1000) % 12;
-        if (!window.__MANUAL_TIME_CONTROL) {
-          window.__renderAtTime(elapsed);
+      // Support ?t= query param for deterministic frame capture
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramT = urlParams.get('t');
+      if (paramT !== null && !Number.isNaN(Number(paramT))) {
+        window.__MANUAL_TIME_CONTROL = true;
+        window.__renderAtTime(Number(paramT));
+      } else {
+        window.__renderAtTime(0);
+        let startTime = null;
+        function animate(now) {
+          if (!startTime) startTime = now;
+          const elapsed = ((now - startTime) / 1000) % 12;
+          if (!window.__MANUAL_TIME_CONTROL) {
+            window.__renderAtTime(elapsed);
+          }
+          requestAnimationFrame(animate);
         }
         requestAnimationFrame(animate);
       }
-      requestAnimationFrame(animate);
     })();
   </script>
 </body>
