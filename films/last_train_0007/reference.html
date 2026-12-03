@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><title>Character Reference Sheet</title><style>body{margin:0;background:#2b2f38}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { buildArya, buildPassenger } from './src/assets.js';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color('#2b2f38');
+s.add(new THREE.HemisphereLight('#e8eeff', '#3a3028', 1.8)); const d = new THREE.DirectionalLight('#fff0d8', 2); d.position.set(2, 4, 5); s.add(d);
+// depan, 3/4, samping, belakang
+[buildArya, buildPassenger].forEach((make, row) => [0, .7, Math.PI/2, Math.PI].forEach((a, i) => { const u = make(); u.root.position.set(-1.8 + i*1.2, row ? -2.4 : .15, 0); u.root.rotation.y = a; s.add(u.root); }));
+const w = 5.2, h = w*innerHeight/innerWidth, c = new THREE.OrthographicCamera(-w/2, w/2, h/2, -h/2, .1, 30); c.position.set(0, -.15, 10);
+r.render(s, c); window.READY = true;
+</script></body></html>
