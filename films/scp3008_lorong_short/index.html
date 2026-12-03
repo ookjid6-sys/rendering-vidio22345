@@ -95,17 +95,30 @@
       const subRole = document.getElementById('sub-role');
       const subText = document.getElementById('sub-text');
 
+      window.__WEBGL_ERRORS = [];
+      window.__CONTEXT_LOST = false;
+      window.__SCENE_READY = false;
+
+      window.addEventListener('error', function (ev) {
+        window.__WEBGL_ERRORS.push('window.error: ' + (ev && ev.message ? ev.message : 'unknown'));
+      });
+      window.addEventListener('unhandledrejection', function (ev) {
+        const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'unknown';
+        window.__WEBGL_ERRORS.push('unhandledrejection: ' + reason);
+      });
+
       if (typeof THREE === 'undefined') {
+        window.__WEBGL_ERRORS.push('THREE WebGL library failed to load');
         throw new Error('THREE WebGL library failed to load');
       }
 
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         preserveDrawingBuffer: true,
-        powerPreference: 'default',
+        powerPreference: 'high-performance',
         failIfMajorPerformanceCaveat: false
       });
-      renderer.setSize(WIDTH, HEIGHT);
+      renderer.setSize(WIDTH, HEIGHT, false);
       renderer.setPixelRatio(1);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -113,12 +126,43 @@
       renderer.toneMappingExposure = 1.25;
       wrap.appendChild(renderer.domElement);
 
+      renderer.domElement.width = WIDTH;
+      renderer.domElement.height = HEIGHT;
+      renderer.domElement.style.width = WIDTH + 'px';
+      renderer.domElement.style.height = HEIGHT + 'px';
+
       const gl = renderer.getContext();
       if (!gl || typeof gl.getParameter !== 'function') {
+        window.__WEBGL_ERRORS.push('WebGL context unavailable');
         throw new Error('WebGL context unavailable for 3D scene');
       }
 
-      // Procedural canvas textures for true 3D surface detail (tiles, wood grain, fabric weave)
+      renderer.domElement.addEventListener('webglcontextlost', function (ev) {
+        ev.preventDefault();
+        window.__CONTEXT_LOST = true;
+        window.__WEBGL_ERRORS.push('webglcontextlost event fired');
+      }, false);
+
+      renderer.domElement.addEventListener('webglcontextrestored', function () {
+        window.__CONTEXT_LOST = false;
+        if (typeof window.__renderAtTime === 'function') {
+          window.__renderAtTime(window.__LAST_RENDER_TIME || 0);
+        }
+      }, false);
+
+      let debugRendererInfo = null;
+      let unmaskedVendor = 'n/a';
+      let unmaskedRenderer = 'n/a';
+      try {
+        debugRendererInfo = gl.getExtension('WEBGL_debug_renderer_info');
+        if (debugRendererInfo) {
+          unmaskedVendor = String(gl.getParameter(debugRendererInfo.UNMASKED_VENDOR_WEBGL) || 'n/a');
+          unmaskedRenderer = String(gl.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL) || 'n/a');
+        }
+      } catch (e) {
+        window.__WEBGL_ERRORS.push('WEBGL_debug_renderer_info check failed: ' + e.message);
+      }
+
       function makeTileTexture() {
         const c = document.createElement('canvas');
         c.width = 256;
@@ -138,6 +182,7 @@
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(8, 18);
+        tex.needsUpdate = true;
         return tex;
       }
 
@@ -160,6 +205,7 @@
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(2, 3);
+        tex.needsUpdate = true;
         return tex;
       }
 
@@ -175,7 +221,9 @@
           ctx.fillRect(i, 0, 2, 128);
           ctx.fillRect(0, i, 128, 2);
         }
-        return new THREE.CanvasTexture(c);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
       }
 
       const scene = new THREE.Scene();
@@ -186,7 +234,6 @@
       camera.position.set(0, 2.2, 8.8);
       camera.lookAt(0, 1.8, -4.0);
 
-      // True 3D lighting rig with directional shadow map & local point lights
       const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x231d26, 1.5);
       hemiLight.position.set(0, 14, 0);
       scene.add(hemiLight);
@@ -213,7 +260,6 @@
       alertLight.position.set(2.2, 3.2, -7.5);
       scene.add(alertLight);
 
-      // 3D Materials with textures & depth
       const tileTex = makeTileTexture();
       const woodTex = makeWoodTexture();
       const jacketTex = makeFabricTexture('#2563eb', 'rgba(255,255,255,0.08)');
@@ -240,7 +286,6 @@
       const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
       const mouthMat = new THREE.MeshBasicMaterial({ color: 0x4c1d24 });
 
-      // 3D Aisle Architecture: Floor, Walls, Ceiling Beams, Neon Tubes, Multi-Shelf Racks, Props
       const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 44), floorMat);
       floor.position.set(0, -0.25, -10);
       floor.receiveShadow = true;
@@ -288,7 +333,6 @@
         shelfGroup.add(rightRack);
       });
 
-      // 3D Cargo crates & phantom exit beacon in aisle
       const crateA = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 1.5), rackWoodMat);
       crateA.position.set(-3.4, 0.65, -2.0);
       crateA.castShadow = true;
@@ -311,7 +355,6 @@
       exitBeacon.add(exitSign, exitPostL, exitPostR);
       scene.add(exitBeacon);
 
-      // 3D Character 1: Stylized Anime Survivor (articulated 3D head, sculpted hair, eyes, mouth, torso, scarf, limbs)
       const survivor = new THREE.Group();
       survivor.position.set(-0.4, 0, 3.6);
       scene.add(survivor);
@@ -392,7 +435,6 @@
 
       survivor.add(survArmLPivot, survArmRPivot, survLegLPivot, survLegRPivot);
 
-      // 3D Character 2: SCP-3008-B Tall Stalker Entity (elongated 3D torso, head, recessed face, glowing eyes, long arms, legs)
       const entity = new THREE.Group();
       entity.position.set(0.5, 0, -11.5);
       scene.add(entity);
@@ -452,12 +494,32 @@
 
       entity.add(entArmLPivot, entArmRPivot, entLegLPivot, entLegRPivot);
 
-      // Expose verification metadata proving real THREE.WebGLRenderer & 3D scene objects
-      window.__SCENE_INFO = {
-        rendererType: 'THREE.WebGLRenderer',
-        webglVersion: String(gl.getParameter(gl.VERSION) || 'WebGL'),
-        sceneChildren: scene.children.length
-      };
+      function hasNonEmptyPixels() {
+        try {
+          const sampleW = 16;
+          const sampleH = 16;
+          const pixels = new Uint8Array(sampleW * sampleH * 4);
+          gl.readPixels(
+            Math.floor(WIDTH / 2 - sampleW / 2),
+            Math.floor(HEIGHT / 2 - sampleH / 2),
+            sampleW,
+            sampleH,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            pixels
+          );
+          let nonZero = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i] > 0 || pixels[i + 1] > 0 || pixels[i + 2] > 0 || pixels[i + 3] > 0) {
+              nonZero++;
+            }
+          }
+          return nonZero > 0;
+        } catch (e) {
+          window.__WEBGL_ERRORS.push('readPixels check failed: ' + e.message);
+          return false;
+        }
+      }
 
       function formatClock(sec) {
         const s = Math.max(0, Math.min(DURATION, Math.floor(sec)));
@@ -469,7 +531,9 @@
       }
 
       window.__renderAtTime = function (t) {
-        const clampedT = Math.max(0, Math.min(DURATION, t));
+        const clampedT = Math.max(0, Math.min(DURATION, Number(t) || 0));
+        window.__LAST_RENDER_TIME = clampedT;
+
         const st = (window.TL && typeof window.TL.getState === 'function')
           ? window.TL.getState(clampedT)
           : {
@@ -539,15 +603,41 @@
         camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
 
         renderer.render(scene, camera);
+        const nonEmpty = hasNonEmptyPixels();
+        window.__FRAME_RENDERED_OK = nonEmpty && !window.__CONTEXT_LOST;
+      };
+
+      window.__SCENE_INFO = {
+        rendererType: 'THREE.WebGLRenderer',
+        canvasWidth: renderer.domElement.width,
+        canvasHeight: renderer.domElement.height,
+        webglVersion: String(gl.getParameter(gl.VERSION) || 'WebGL'),
+        glslVersion: String(gl.getParameter(gl.SHADING_LANGUAGE_VERSION) || 'n/a'),
+        debugRendererInfoSupported: Boolean(debugRendererInfo),
+        unmaskedVendor: unmaskedVendor,
+        unmaskedRenderer: unmaskedRenderer,
+        sceneChildren: scene.children.length,
+        cameraType: camera.type,
+        lightsCount: scene.children.filter((o) => o.isLight).length,
+        meshesCount: scene.children.reduce((acc, o) => {
+          let c = 0;
+          o.traverse((n) => { if (n.isMesh) c++; });
+          return acc + c;
+        }, 0)
       };
 
       const params = new URLSearchParams(window.location.search);
       const tParam = params.get('t');
+      const initialT = (tParam !== null && !Number.isNaN(Number(tParam))) ? Number(tParam) : 0;
+
       if (tParam !== null && !Number.isNaN(Number(tParam))) {
         window.__MANUAL_TIME_CONTROL = true;
-        window.__renderAtTime(Number(tParam));
-      } else {
-        window.__renderAtTime(0);
+      }
+
+      window.__renderAtTime(initialT);
+      window.__SCENE_READY = Boolean(window.__FRAME_RENDERED_OK && !window.__CONTEXT_LOST);
+
+      if (!window.__MANUAL_TIME_CONTROL) {
         let startTs = null;
         function animate(ts) {
           if (!startTs) startTs = ts;
