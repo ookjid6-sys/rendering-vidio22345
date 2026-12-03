@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# LEMO OPUSCAR — 3D CARTOON BUILD
+# LEMO OPUSCAR — MANUAL VOICE + 3D CARTOON
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIB=${LIB:-$(cd "$HERE/../.." && pwd)}
@@ -11,33 +11,33 @@ PY="$LIB/.venv/bin/python"
 [ -x "$PY" ] || PY=python3
 
 OUT="$HERE/out"
-mkdir -p "$OUT/voice"
+mkdir -p "$OUT" "$HERE/vo" "$HERE/music"
 
 cd "$LIB"
 
-echo "=== GENERATING VOICE LINES ==="
-"$PY" "$HERE/tools.py" lines "$HERE"
+echo "=== EXPORTING TIMELINE ==="
+node "$HERE/export-timeline.mjs"
 
-echo "=== GENERATING VOICE ==="
-if ! "$PY" core/tts/tts.py "$HERE/voice_lines.json" "$OUT/voice"; then
-  echo "TTS failed, using Kokoro fallback"
-  "$PY" "$HERE/tools.py" tts "$HERE"
-fi
+echo "=== CHECKING MANUAL VOICE FILES ==="
+for f in "$HERE"/vo/*.wav; do
+    [ -f "$f" ] || {
+        echo "ERROR: Belum ada audio WAV di folder vo/"
+        exit 1
+    }
+done
 
-echo "=== GENERATING CUES ==="
-if ! "$PY" "$HERE/tools.py" cues "$HERE"; then
-  "$PY" "$HERE/tools.py" tts "$HERE"
-  "$PY" "$HERE/tools.py" cues "$HERE"
-fi
+echo "=== GENERATING AUDIO CUES ==="
+"$PY" "$HERE/tools.py" cues "$HERE"
+
+echo "=== MIXING VOICE, MUSIC AND SFX ==="
+"$PY" "$HERE/tools.py" mix "$HERE"
 
 echo "=== RENDERING VIDEO ==="
 node core/render/video.mjs "$HERE" \
   --fps 30 \
   --workers 3 \
+  --size 1080x1920 \
   --out "$OUT/video.mp4"
-
-echo "=== MIXING AUDIO ==="
-"$PY" "$HERE/tools.py" mix "$HERE"
 
 echo "=== MUXING FINAL VIDEO ==="
 sh core/render/mux.sh \
