@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCP-3008-B: Lorong Tanpa Ujung (3D Stylized Anime Horror Short)</title>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #060911;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    user-select: none;
+  }
+  #canvas-wrap {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+  }
+  #anime-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    background: radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0) 42%, rgba(3, 6, 14, 0.72) 100%);
+  }
+  #horror-flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    background: #1a060a;
+    opacity: 0;
+  }
+  #hud-top {
+    position: absolute;
+    top: 90px;
+    left: 60px;
+    right: 60px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-radius: 14px;
+    background: rgba(8, 12, 22, 0.78);
+    border-left: 6px solid #38bdf8;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    color: #f1f5f9;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  #subtitle-box {
+    position: absolute;
+    bottom: 360px;
+    left: 70px;
+    right: 70px;
+    z-index: 25;
+    padding: 26px 32px;
+    border-radius: 20px;
+    background: rgba(8, 12, 22, 0.84);
+    border: 1.5px solid rgba(125, 211, 252, 0.45);
+    text-align: center;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+  }
+  #sub-role {
+    font-size: 21px;
+    font-weight: 800;
+    color: #7dd3fc;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  #sub-text {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="anime-vignette"></div>
+  <div id="horror-flash"></div>
+
+  <div id="hud-top">
+    <span id="scene-badge">ACT I · PINTU KELUAR TAK ADA</span>
+    <span id="clock-badge">00:00 / 01:15</span>
+  </div>
+
+  <div id="subtitle-box">
+    <div id="sub-role">LOG AGEN</div>
+    <div id="sub-text">Lampu neon lorong mulai berkedip saat pintu keluar menghilang di balik kabut.</div>
+  </div>
+
+  <script src="./timeline.js"></script>
+  <script>
+    (function () {
+      const WIDTH = 1080;
+      const HEIGHT = 1920;
+      const DURATION = (window.TL && window.TL.duration) || 75;
+
+      const wrap = document.getElementById('canvas-wrap');
+      const flashEl = document.getElementById('horror-flash');
+      const sceneBadge = document.getElementById('scene-badge');
+      const clockBadge = document.getElementById('clock-badge');
+      const subRole = document.getElementById('sub-role');
+      const subText = document.getElementById('sub-text');
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setSize(WIDTH, HEIGHT);
+      renderer.setPixelRatio(1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.24;
+      wrap.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c1220);
+      scene.fog = new THREE.FogExp2(0x0c1220, 0.026);
+
+      const camera = new THREE.PerspectiveCamera(46, WIDTH / HEIGHT, 0.1, 120);
+      camera.position.set(0, 2.2, 8.8);
+      camera.lookAt(0, 1.8, -4.0);
+
+      // Stylized anime 3-point lighting: cool moonlight rim + warm indoor aisle bounce + emergency crimson accent
+      const hemiLight = new THREE.HemisphereLight(0x8fb8f0, 0x241d24, 1.45);
+      hemiLight.position.set(0, 14, 0);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xdbeafe, 2.05);
+      keyLight.position.set(5.0, 11.0, 6.5);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 36;
+      const bound = 11;
+      keyLight.shadow.camera.left = -bound;
+      keyLight.shadow.camera.right = bound;
+      keyLight.shadow.camera.top = bound;
+      keyLight.shadow.camera.bottom = -bound;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.PointLight(0x38bdf8, 3.4, 22);
+      rimLight.position.set(-4.2, 3.6, -2.5);
+      scene.add(rimLight);
+
+      const alertLight = new THREE.PointLight(0xf43f5e, 2.6, 18);
+      alertLight.position.set(2.5, 3.2, -7.5);
+      scene.add(alertLight);
+
+      // Anime-inspired materials (soft matte surfaces with crisp color separation)
+      const tileFloorMat = new THREE.MeshStandardMaterial({ color: 0x2b3446, roughness: 0.72, metalness: 0.12 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x182030, roughness: 0.88, metalness: 0.05 });
+      const rackWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.78 });
+      const rackMetalMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.45 });
+      const neonStripMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
+      const warningSignMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf7cfa9, roughness: 0.62 });
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.58 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.65 });
+      const trouserMat = new THREE.MeshStandardMaterial({ color: 0x1e2433, roughness: 0.72 });
+
+      const entitySkinMat = new THREE.MeshStandardMaterial({ color: 0xe5dec9, roughness: 0.68 });
+      const entitySuitMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65 });
+      const voidFaceMat = new THREE.MeshBasicMaterial({ color: 0x090b10 });
+      const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xfda4af });
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+      const mouthMat = new THREE.MeshBasicMaterial({ color: 0x4c1d24 });
+
+      // Environment: Endless store aisle, towering shelves, overhead light bars
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 42), tileFloorMat);
+      floor.position.set(0, -0.25, -9);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 0.6), wallMat);
+      backWall.position.set(0, 4.75, -26);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 42), wallMat);
+      leftWall.position.set(-9.5, 4.75, -9);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.6, 10, 42), wallMat);
+      rightWall.position.set(9.5, 4.75, -9);
+      scene.add(rightWall);
+
+      const neonBars = [];
+      for (let z = 2; z >= -20; z -= 5.5) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 0.35), neonStripMat);
+        bar.position.set(0, 6.2, z);
+        scene.add(bar);
+        neonBars.push(bar);
+      }
+
+      // Towering aisles on left & right with distinct anime silhouette depth
+      const shelfGroup = new THREE.Group();
+      scene.add(shelfGroup);
+      const shelfZPositions = [2.5, -2.5, -7.5, -12.5, -17.5];
+      shelfZPositions.forEach((sz, idx) => {
+        const leftRack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.4, 3.4), idx % 2 === 0 ? rackWoodMat : rackMetalMat);
+        leftRack.position.set(-5.6, 2.2, sz);
+        leftRack.castShadow = true;
+        leftRack.receiveShadow = true;
+        shelfGroup.add(leftRack);
+
+        const rightRack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.4, 3.4), idx % 2 === 0 ? rackMetalMat : rackWoodMat);
+        rightRack.position.set(5.6, 2.2, sz);
+        rightRack.castShadow = true;
+        rightRack.receiveShadow = true;
+        shelfGroup.add(rightRack);
+      });
+
+      // Distant phantom exit sign that shifts or flickers
+      const exitSign = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 0.2), warningSignMat);
+      exitSign.position.set(0, 4.3, -15.0);
+      scene.add(exitSign);
+
+      // Character 1: Stylized Anime Survivor (articulated head, hair tuft, eyes, mouth, torso, scarf, arms, legs)
+      const survivor = new THREE.Group();
+      survivor.position.set(-0.4, 0, 3.6);
+      scene.add(survivor);
+
+      const survTorso = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.24, 0.56), jacketMat);
+      survTorso.position.set(0, 1.32, 0);
+      survTorso.castShadow = true;
+      survivor.add(survTorso);
+
+      const survScarf = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.24, 0.66), scarfMat);
+      survScarf.position.set(0, 1.94, 0.02);
+      survScarf.castShadow = true;
+      survivor.add(survScarf);
+
+      const survHeadGroup = new THREE.Group();
+      survHeadGroup.position.set(0, 2.48, 0.03);
+      survivor.add(survHeadGroup);
+
+      const survHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.88, 0.84), skinMat);
+      survHead.castShadow = true;
+      survHeadGroup.add(survHead);
+
+      const survHairCap = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.36, 0.92), hairMat);
+      survHairCap.position.set(0, 0.34, -0.02);
+      survHeadGroup.add(survHairCap);
+
+      const survHairTuftL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.22), hairMat);
+      survHairTuftL.position.set(-0.24, 0.14, 0.42);
+      survHairTuftL.rotation.z = 0.22;
+      const survHairTuftR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.22), hairMat);
+      survHairTuftR.position.set(0.22, 0.14, 0.42);
+      survHairTuftR.rotation.z = -0.25;
+      survHeadGroup.add(survHairTuftL, survHairTuftR);
+
+      const survEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.08), eyeWhiteMat);
+      survEyeL.position.set(-0.2, 0.03, 0.43);
+      const survEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.08), eyeWhiteMat);
+      survEyeR.position.set(0.2, 0.03, 0.43);
+
+      const survPupilL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.1), pupilMat);
+      survPupilL.position.set(-0.2, 0.03, 0.46);
+      const survPupilR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.1), pupilMat);
+      survPupilR.position.set(0.2, 0.03, 0.46);
+
+      const survMouth = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.09), mouthMat);
+      survMouth.position.set(0, -0.24, 0.43);
+      survHeadGroup.add(survEyeL, survEyeR, survPupilL, survPupilR, survMouth);
+
+      const survArmGeo = new THREE.BoxGeometry(0.28, 0.96, 0.3);
+      const survArmLPivot = new THREE.Group();
+      survArmLPivot.position.set(-0.62, 1.82, 0);
+      const survArmL = new THREE.Mesh(survArmGeo, jacketMat);
+      survArmL.position.set(0, -0.4, 0);
+      survArmL.castShadow = true;
+      survArmLPivot.add(survArmL);
+
+      const survArmRPivot = new THREE.Group();
+      survArmRPivot.position.set(0.62, 1.82, 0);
+      const survArmR = new THREE.Mesh(survArmGeo, jacketMat);
+      survArmR.position.set(0, -0.4, 0);
+      survArmR.castShadow = true;
+      survArmRPivot.add(survArmR);
+
+      const survLegGeo = new THREE.BoxGeometry(0.32, 0.72, 0.34);
+      const survLegLPivot = new THREE.Group();
+      survLegLPivot.position.set(-0.24, 0.68, 0);
+      const survLegL = new THREE.Mesh(survLegGeo, trouserMat);
+      survLegL.position.set(0, -0.34, 0);
+      survLegL.castShadow = true;
+      survLegLPivot.add(survLegL);
+
+      const survLegRPivot = new THREE.Group();
+      survLegRPivot.position.set(0.24, 0.68, 0);
+      const survLegR = new THREE.Mesh(survLegGeo, trouserMat);
+      survLegR.position.set(0, -0.34, 0);
+      survLegR.castShadow = true;
+      survLegRPivot.add(survLegR);
+
+      survivor.add(survArmLPivot, survArmRPivot, survLegLPivot, survLegRPivot);
+
+      // Character 2: SCP-3008-B Tall Faceless Staff Entity (elongated proportions, subtle horror glow, swaying limbs)
+      const entity = new THREE.Group();
+      entity.position.set(0.5, 0, -11.5);
+      scene.add(entity);
+
+      const entTorso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.95, 0.56), entitySuitMat);
+      entTorso.position.set(0, 1.75, 0);
+      entTorso.castShadow = true;
+      entity.add(entTorso);
+
+      const entHeadGroup = new THREE.Group();
+      entHeadGroup.position.set(0, 3.15, 0.04);
+      entity.add(entHeadGroup);
+
+      const entHead = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.92, 0.78), entitySkinMat);
+      entHead.castShadow = true;
+      entHeadGroup.add(entHead);
+
+      const entFacePlate = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.68, 0.08), voidFaceMat);
+      entFacePlate.position.set(0, -0.02, 0.38);
+      entHeadGroup.add(entFacePlate);
+
+      const entEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.1), eyeGlowMat);
+      entEyeL.position.set(-0.16, 0.06, 0.41);
+      const entEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.1), eyeGlowMat);
+      entEyeR.position.set(0.16, 0.06, 0.41);
+      entHeadGroup.add(entEyeL, entEyeR);
+
+      const entArmGeo = new THREE.BoxGeometry(0.24, 1.48, 0.26);
+      const entArmLPivot = new THREE.Group();
+      entArmLPivot.position.set(-0.62, 2.52, 0);
+      const entArmL = new THREE.Mesh(entArmGeo, entitySkinMat);
+      entArmL.position.set(0, -0.66, 0.08);
+      entArmL.castShadow = true;
+      entArmLPivot.add(entArmL);
+
+      const entArmRPivot = new THREE.Group();
+      entArmRPivot.position.set(0.62, 2.52, 0);
+      const entArmR = new THREE.Mesh(entArmGeo, entitySkinMat);
+      entArmR.position.set(0, -0.66, 0.08);
+      entArmR.castShadow = true;
+      entArmRPivot.add(entArmR);
+
+      const entLegGeo = new THREE.BoxGeometry(0.3, 0.85, 0.32);
+      const entLegLPivot = new THREE.Group();
+      entLegLPivot.position.set(-0.24, 0.76, 0);
+      const entLegL = new THREE.Mesh(entLegGeo, entitySuitMat);
+      entLegL.position.set(0, -0.38, 0);
+      entLegL.castShadow = true;
+      entLegLPivot.add(entLegL);
+
+      const entLegRPivot = new THREE.Group();
+      entLegRPivot.position.set(0.24, 0.76, 0);
+      const entLegR = new THREE.Mesh(entLegGeo, entitySuitMat);
+      entLegR.position.set(0, -0.38, 0);
+      entLegR.castShadow = true;
+      entLegRPivot.add(entLegR);
+
+      entity.add(entArmLPivot, entArmRPivot, entLegLPivot, entLegRPivot);
+
+      function formatClock(sec) {
+        const s = Math.max(0, Math.min(DURATION, Math.floor(sec)));
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const rem = String(s % 60).padStart(2, '0');
+        const totM = String(Math.floor(DURATION / 60)).padStart(2, '0');
+        const totS = String(DURATION % 60).padStart(2, '0');
+        return `${m}:${rem} / ${totM}:${totS}`;
+      }
+
+      window.__renderAtTime = function (t) {
+        const clampedT = Math.max(0, Math.min(DURATION, t));
+        const st = (window.TL && typeof window.TL.getState === 'function')
+          ? window.TL.getState(clampedT)
+          : {
+              badge: 'ACT I · PINTU KELUAR TAK ADA',
+              role: 'LOG AGEN',
+              subtitle: 'Lampu neon lorong mulai berkedip saat pintu keluar menghilang di balik kabut.',
+              survX: -0.4,
+              survZ: 3.6,
+              survYaw: 0,
+              survSpeed: 6.5,
+              survMouthScale: 1.0,
+              entX: 0.5,
+              entZ: -11.5,
+              entYaw: 0,
+              entLean: 0.04,
+              exitZ: -15.0,
+              neonFlicker: 1.0,
+              flashOpacity: 0,
+              camPos: [0, 2.2, 8.8],
+              camLook: [0, 1.8, -4.0]
+            };
+
+        sceneBadge.textContent = st.badge;
+        clockBadge.textContent = formatClock(clampedT);
+        subRole.textContent = st.role;
+        subText.textContent = st.subtitle;
+        flashEl.style.opacity = String(st.flashOpacity || 0);
+
+        // Flickering overhead lighting
+        const flicker = st.neonFlicker !== undefined ? st.neonFlicker : 1.0;
+        neonBars.forEach((bar, i) => {
+          const wave = 0.75 + 0.25 * Math.sin(clampedT * 9.0 + i * 1.7);
+          const vis = flicker > 0.35 ? wave : 0.18;
+          bar.scale.set(1, vis, 1);
+        });
+        keyLight.intensity = 1.45 + 0.65 * flicker;
+        alertLight.intensity = 1.6 + 1.4 * Math.abs(Math.sin(clampedT * 4.5));
+
+        // Phantom exit sign recedes deeper into the endless aisle
+        exitSign.position.z = st.exitZ;
+        exitSign.position.x = Math.sin(clampedT * 1.4) * 1.4;
+
+        // Survivor natural walk, breathing & head look-around
+        const walk = Math.sin(clampedT * (st.survSpeed || 6.5));
+        survivor.position.x = st.survX;
+        survivor.position.z = st.survZ;
+        survivor.position.y = Math.abs(walk) * 0.09;
+        survivor.rotation.y = st.survYaw;
+        survLegLPivot.rotation.x = walk * 0.62;
+        survLegRPivot.rotation.x = -walk * 0.62;
+        survArmLPivot.rotation.x = -walk * 0.52;
+        survArmRPivot.rotation.x = walk * 0.52;
+        survHeadGroup.rotation.y = Math.sin(clampedT * 2.3) * 0.32;
+        survHeadGroup.rotation.x = Math.sin(clampedT * 3.7) * 0.09;
+        survMouth.scale.y = st.survMouthScale || 1.0;
+
+        // SCP-3008-B uncanny stalker stride & head tilt
+        const stalk = Math.sin(clampedT * 4.4 + 0.8);
+        entity.position.x = st.entX;
+        entity.position.z = st.entZ;
+        entity.position.y = Math.abs(stalk) * 0.06;
+        entity.rotation.y = st.entYaw;
+        entity.rotation.x = st.entLean || 0.04;
+        entLegLPivot.rotation.x = stalk * 0.45;
+        entLegRPivot.rotation.x = -stalk * 0.45;
+        entArmLPivot.rotation.x = -0.35 + Math.sin(clampedT * 3.1) * 0.24;
+        entArmRPivot.rotation.x = -0.35 - Math.sin(clampedT * 3.1) * 0.24;
+        entHeadGroup.rotation.z = Math.sin(clampedT * 2.6) * 0.18;
+        entHeadGroup.rotation.y = Math.cos(clampedT * 1.9) * 0.24;
+
+        camera.position.set(st.camPos[0], st.camPos[1], st.camPos[2]);
+        camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
+
+        renderer.render(scene, camera);
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const tParam = params.get('t');
+      if (tParam !== null && !Number.isNaN(Number(tParam))) {
+        window.__MANUAL_TIME_CONTROL = true;
+        window.__renderAtTime(Number(tParam));
+      } else {
+        window.__renderAtTime(0);
+        let startTs = null;
+        function animate(ts) {
+          if (!startTs) startTs = ts;
+          const elapsed = ((ts - startTs) / 1000) % DURATION;
+          if (!window.__MANUAL_TIME_CONTROL) {
+            window.__renderAtTime(elapsed);
+          }
+          requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+      }
+    })();
+  </script>
+</body>
+</html>
