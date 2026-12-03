@@ -15,35 +15,36 @@ mkdir -p "$OUT/voice"
 
 cd "$LIB"
 
-# 1. Generate voice lines
+echo "=== GENERATING VOICE LINES ==="
 "$PY" "$HERE/tools.py" lines "$HERE"
 
-# 2. Generate voice
+echo "=== GENERATING VOICE ==="
 if ! "$PY" core/tts/tts.py "$HERE/voice_lines.json" "$OUT/voice"; then
-  echo "TTS failed: using Kokoro fallback"
+  echo "TTS failed, using Kokoro fallback"
   "$PY" "$HERE/tools.py" tts "$HERE"
 fi
 
-# 3. Generate cues
+echo "=== GENERATING CUES ==="
 if ! "$PY" "$HERE/tools.py" cues "$HERE"; then
   "$PY" "$HERE/tools.py" tts "$HERE"
   "$PY" "$HERE/tools.py" cues "$HERE"
 fi
 
-# 4. Render Three.js 3D cartoon
-node "$LIB/core/render/video.mjs" "$HERE" \
+echo "=== RENDERING VIDEO ==="
+node core/render/video.mjs "$HERE" \
   --fps 30 \
+  --workers 3 \
   --out "$OUT/video.mp4"
 
-# 5. Mix audio
+echo "=== MIXING AUDIO ==="
 "$PY" "$HERE/tools.py" mix "$HERE"
 
-# 6. Mux audio and video
-sh "$LIB/core/render/mux.sh" \
+echo "=== MUXING FINAL VIDEO ==="
+sh core/render/mux.sh \
   "$OUT/video.mp4" \
   "$OUT/mix.wav" \
   "$OUT/final.mp4" \
   30
 
-echo "3D CARTOON BUILD COMPLETE"
+echo "=== BUILD COMPLETE ==="
 ls -lh "$OUT/final.mp4"
