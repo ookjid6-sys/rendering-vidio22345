@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCP-049: Sang Dokter Wabah (3D Cartoon Short)</title>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #090b12;
+    font-family: 'Segoe UI', Arial, sans-serif;
+  }
+  #canvas-wrap {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+  }
+  #pestilence-aura {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(60, 190, 120, 0.04) 35%, rgba(16, 48, 34, 0.55) 100%);
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 12;
+  }
+  #hud-top {
+    position: absolute;
+    top: 90px;
+    left: 60px;
+    right: 60px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: rgba(12, 16, 24, 0.78);
+    border-left: 6px solid #34d399;
+    border-radius: 12px;
+    color: #f4f6fb;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  #subtitle-box {
+    position: absolute;
+    bottom: 360px;
+    left: 70px;
+    right: 70px;
+    z-index: 25;
+    background: rgba(10, 14, 22, 0.86);
+    border: 2px solid rgba(52, 211, 153, 0.72);
+    border-radius: 22px;
+    padding: 28px 34px;
+    text-align: center;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+  }
+  #sub-role {
+    font-size: 23px;
+    font-weight: 800;
+    color: #34d399;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  #sub-text {
+    font-size: 36px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="pestilence-aura"></div>
+
+  <div id="hud-top">
+    <span id="scene-badge">SCENE 01 · LORONG GUDANG</span>
+    <span id="status-badge">STATUS: MENYELIDIKI</span>
+  </div>
+
+  <div id="subtitle-box">
+    <div id="sub-role">NARATOR</div>
+    <div id="sub-text">Seorang penjelajah masuk ke gudang tua dan menemukan pintu rahasia di balik rak kayu.</div>
+  </div>
+
+  <script src="./timeline.js"></script>
+  <script>
+    (function () {
+      const WIDTH = 1080;
+      const HEIGHT = 1920;
+
+      const wrap = document.getElementById('canvas-wrap');
+      const aura = document.getElementById('pestilence-aura');
+      const sceneBadge = document.getElementById('scene-badge');
+      const statusBadge = document.getElementById('status-badge');
+      const subRole = document.getElementById('sub-role');
+      const subText = document.getElementById('sub-text');
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setSize(WIDTH, HEIGHT);
+      renderer.setPixelRatio(1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.28;
+      wrap.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x131926);
+      scene.fog = new THREE.FogExp2(0x131926, 0.028);
+
+      const camera = new THREE.PerspectiveCamera(48, WIDTH / HEIGHT, 0.1, 100);
+      camera.position.set(0, 2.3, 8.6);
+      camera.lookAt(0, 1.6, -2.0);
+
+      // Clear cartoon-horror lighting
+      const hemiLight = new THREE.HemisphereLight(0xa3c4f3, 0x26231f, 1.55);
+      hemiLight.position.set(0, 12, 0);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xfff4dc, 2.2);
+      keyLight.position.set(4.5, 9.5, 6.0);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      scene.add(keyLight);
+
+      const emeraldLight = new THREE.PointLight(0x34d399, 3.4, 15);
+      emeraldLight.position.set(0, 2.5, -4.5);
+      scene.add(emeraldLight);
+
+      // Materials
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a3040, roughness: 0.85 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x1c2230, roughness: 0.9 });
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0x735233, roughness: 0.75 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x4b556b, roughness: 0.45, metalness: 0.5 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2e856e, roughness: 0.45 });
+
+      const explorerCoatMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf3c59e, roughness: 0.6 });
+      const darkClothMat = new THREE.MeshStandardMaterial({ color: 0x222633, roughness: 0.65 });
+
+      const plagueCloakMat = new THREE.MeshStandardMaterial({ color: 0x2c3345, roughness: 0.65 });
+      const plagueMaskMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45 });
+      const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0x6ee7b7 });
+      const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      const browMat = new THREE.MeshBasicMaterial({ color: 0x1f1610 });
+      const mouthMat = new THREE.MeshBasicMaterial({ color: 0x2a1215 });
+
+      // Warehouse environment & secret door
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 22), floorMat);
+      floor.position.set(0, -0.2, -2);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 8, 0.5), wallMat);
+      backWall.position.set(0, 3.8, -8.5);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 22), wallMat);
+      leftWall.position.set(-7.5, 3.8, -2);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 8, 22), wallMat);
+      rightWall.position.set(7.5, 3.8, -2);
+      scene.add(rightWall);
+
+      const crateA = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 1.9), crateMat);
+      crateA.position.set(-4.3, 0.95, -3.2);
+      crateA.castShadow = true;
+      crateA.receiveShadow = true;
+      scene.add(crateA);
+
+      const crateB = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.7), crateMat);
+      crateB.position.set(4.2, 0.8, -3.8);
+      crateB.castShadow = true;
+      crateB.receiveShadow = true;
+      scene.add(crateB);
+
+      const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.4, 0.35), frameMat);
+      doorFrame.position.set(0, 2.2, -8.15);
+      scene.add(doorFrame);
+
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(-1.3, 0, -8.1);
+      scene.add(doorPivot);
+
+      const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.9, 0.25), doorMat);
+      doorPanel.position.set(1.3, 1.95, 0);
+      doorPanel.castShadow = true;
+      doorPivot.add(doorPanel);
+
+      // Character 1: Explorer with expressive face, eyes, eyebrows, mouth, arms & legs
+      const explorer = new THREE.Group();
+      explorer.position.set(0, 0, 4.5);
+      scene.add(explorer);
+
+      const expBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 0.62), explorerCoatMat);
+      expBody.position.set(0, 1.32, 0);
+      expBody.castShadow = true;
+      explorer.add(expBody);
+
+      const expHeadGroup = new THREE.Group();
+      expHeadGroup.position.set(0, 2.42, 0);
+      explorer.add(expHeadGroup);
+
+      const expHead = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.9), skinMat);
+      expHead.castShadow = true;
+      expHeadGroup.add(expHead);
+
+      const expEyeL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.08), eyeWhiteMat);
+      expEyeL.position.set(-0.21, 0.06, 0.46);
+      const expEyeR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.08), eyeWhiteMat);
+      expEyeR.position.set(0.21, 0.06, 0.46);
+
+      const expPupilL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), pupilMat);
+      expPupilL.position.set(-0.21, 0.06, 0.49);
+      const expPupilR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), pupilMat);
+      expPupilR.position.set(0.21, 0.06, 0.49);
+
+      const expBrowL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.07, 0.09), browMat);
+      expBrowL.position.set(-0.21, 0.23, 0.47);
+      const expBrowR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.07, 0.09), browMat);
+      expBrowR.position.set(0.21, 0.23, 0.47);
+
+      const expMouth = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.09), mouthMat);
+      expMouth.position.set(0, -0.22, 0.46);
+      expHeadGroup.add(expEyeL, expEyeR, expPupilL, expPupilR, expBrowL, expBrowR, expMouth);
+
+      const limbArmGeo = new THREE.BoxGeometry(0.3, 1.0, 0.32);
+      const expArmLPivot = new THREE.Group();
+      expArmLPivot.position.set(-0.68, 1.85, 0);
+      const expArmL = new THREE.Mesh(limbArmGeo, explorerCoatMat);
+      expArmL.position.set(0, -0.42, 0);
+      expArmL.castShadow = true;
+      expArmLPivot.add(expArmL);
+
+      const expArmRPivot = new THREE.Group();
+      expArmRPivot.position.set(0.68, 1.85, 0);
+      const expArmR = new THREE.Mesh(limbArmGeo, explorerCoatMat);
+      expArmR.position.set(0, -0.42, 0);
+      expArmR.castShadow = true;
+      expArmRPivot.add(expArmR);
+
+      const limbLegGeo = new THREE.BoxGeometry(0.36, 0.72, 0.38);
+      const expLegLPivot = new THREE.Group();
+      expLegLPivot.position.set(-0.26, 0.66, 0);
+      const expLegL = new THREE.Mesh(limbLegGeo, darkClothMat);
+      expLegL.position.set(0, -0.34, 0);
+      expLegL.castShadow = true;
+      expLegLPivot.add(expLegL);
+
+      const expLegRPivot = new THREE.Group();
+      expLegRPivot.position.set(0.26, 0.66, 0);
+      const expLegR = new THREE.Mesh(limbLegGeo, darkClothMat);
+      expLegR.position.set(0, -0.34, 0);
+      expLegR.castShadow = true;
+      expLegRPivot.add(expLegR);
+
+      explorer.add(expArmLPivot, expArmRPivot, expLegLPivot, expLegRPivot);
+
+      // Character 2: SCP-049 Stylized 3D Plague Doctor with hood, bird mask, glowing eyes, coat & gloved arms
+      const scp049 = new THREE.Group();
+      scp049.position.set(0, 0, -5.3);
+      scene.add(scp049);
+
+      const scpRobe = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.55, 16), plagueCloakMat);
+      scpRobe.position.set(0, 1.32, 0);
+      scpRobe.castShadow = true;
+      scp049.add(scpRobe);
+
+      const scpHeadGroup = new THREE.Group();
+      scpHeadGroup.position.set(0, 2.82, 0.05);
+      scp049.add(scpHeadGroup);
+
+      const scpHood = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 16), plagueCloakMat);
+      scpHood.castShadow = true;
+      scpHeadGroup.add(scpHood);
+
+      const scpMask = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.52), plagueMaskMat);
+      scpMask.position.set(0, -0.02, 0.24);
+      scpHeadGroup.add(scpMask);
+
+      const scpBeak = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.72, 12), plagueMaskMat);
+      scpBeak.rotation.x = Math.PI / 2.25;
+      scpBeak.position.set(0, -0.14, 0.74);
+      scpBeak.castShadow = true;
+      scpHeadGroup.add(scpBeak);
+
+      const scpEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), eyeGlowMat);
+      scpEyeL.position.set(-0.2, 0.1, 0.51);
+      const scpEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), eyeGlowMat);
+      scpEyeR.position.set(0.2, 0.1, 0.51);
+      scpHeadGroup.add(scpEyeL, scpEyeR);
+
+      const scpArmLPivot = new THREE.Group();
+      scpArmLPivot.position.set(-0.62, 2.15, 0);
+      const scpArmL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.05, 0.26), darkClothMat);
+      scpArmL.position.set(0, -0.45, 0.15);
+      scpArmL.rotation.x = -0.35;
+      scpArmLPivot.add(scpArmL);
+
+      const scpArmRPivot = new THREE.Group();
+      scpArmRPivot.position.set(0.62, 2.15, 0);
+      const scpArmR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.05, 0.26), darkClothMat);
+      scpArmR.position.set(0, -0.45, 0.15);
+      scpArmR.rotation.x = -0.35;
+      scpArmRPivot.add(scpArmR);
+
+      scp049.add(scpArmLPivot, scpArmRPivot);
+
+      window.__renderAtTime = function (t) {
+        const clampedT = Math.max(0, Math.min(12, t));
+        const st = (window.TL && typeof window.TL.getState === 'function')
+          ? window.TL.getState(clampedT)
+          : {
+              badge: 'SCENE 01 · LORONG GUDANG',
+              status: 'STATUS: MENYELIDIKI',
+              role: 'NARATOR',
+              subtitle: 'Seorang penjelajah masuk ke gudang tua dan menemukan pintu rahasia.',
+              doorAngle: 0,
+              explorerZ: 4.5,
+              explorerYaw: 0,
+              scpZ: -5.3,
+              scpYaw: 0,
+              scpTilt: 0,
+              auraOpacity: 0.35,
+              mouthScaleY: 1,
+              camPos: [0, 2.3, 8.6],
+              camLook: [0, 1.6, -2.0]
+            };
+
+        sceneBadge.textContent = st.badge;
+        statusBadge.textContent = st.status;
+        subRole.textContent = st.role;
+        subText.textContent = st.subtitle;
+        aura.style.opacity = String(st.auraOpacity);
+
+        doorPivot.rotation.y = st.doorAngle;
+
+        const stride = Math.sin(clampedT * 6.0);
+        explorer.position.z = st.explorerZ;
+        explorer.position.y = Math.abs(stride) * 0.08;
+        explorer.rotation.y = st.explorerYaw;
+        expLegLPivot.rotation.x = stride * 0.55;
+        expLegRPivot.rotation.x = -stride * 0.55;
+        expArmLPivot.rotation.x = -stride * 0.45;
+        expArmRPivot.rotation.x = stride * 0.45;
+        expHeadGroup.rotation.y = Math.sin(clampedT * 2.4) * 0.28;
+        expHeadGroup.rotation.x = Math.sin(clampedT * 3.8) * 0.1;
+        expMouth.scale.y = st.mouthScaleY;
+
+        scp049.position.z = st.scpZ;
+        scp049.rotation.y = st.scpYaw;
+        scp049.rotation.x = st.scpTilt;
+        scpHeadGroup.rotation.y = Math.sin(clampedT * 2.0) * 0.22;
+        scpArmLPivot.rotation.x = Math.sin(clampedT * 4.2) * 0.25 - 0.2;
+        scpArmRPivot.rotation.x = -Math.sin(clampedT * 4.2) * 0.25 - 0.2;
+
+        camera.position.set(st.camPos[0], st.camPos[1], st.camPos[2]);
+        camera.lookAt(st.camLook[0], st.camLook[1], st.camLook[2]);
+
+        renderer.render(scene, camera);
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const tParam = params.get('t');
+      if (tParam !== null && !Number.isNaN(Number(tParam))) {
+        window.__MANUAL_TIME_CONTROL = true;
+        window.__renderAtTime(Number(tParam));
+      } else {
+        window.__renderAtTime(0);
+        let startTs = null;
+        function tick(ts) {
+          if (!startTs) startTs = ts;
+          const elapsed = ((ts - startTs) / 1000) % 12;
+          if (!window.__MANUAL_TIME_CONTROL) {
+            window.__renderAtTime(elapsed);
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>
