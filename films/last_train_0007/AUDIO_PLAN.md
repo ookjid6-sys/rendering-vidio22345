@@ -88,7 +88,10 @@ Arya berhasil keluar. Tapi... Arya yang mana?
 ```
 
 ## Musik dan efek
-Opsional: `music/bgm.wav` (milik Anda atau bebas lisensi), otomatis diturunkan saat dialog. Efek suara sintetis tersedia tetapi mati; aktifkan dengan `SYNTH_SFX=1`.
+Musik latar dibuat otomatis oleh `mix.py` (disintesis dari kode, tidak perlu unggah file). Efek suara juga aktif; matikan dengan `SYNTH_SFX=0`. Keduanya diturunkan otomatis saat dialog.
+
+## Pemrosesan dialog
+Nama `L1.wav` maupun `l1.wav` diterima. Jika suara melebihi slot: jeda hening dipendekkan ke 0,25 dtk, lalu dipercepat maksimal 1,25x. Jika masih terlalu panjang, build berhenti. Teks dan timestamp tidak diubah.
 
 ## Cara memasukkan WAV lewat GitHub
 Buka folder `films/last_train_0007/vo` → Add file → Upload files → pilih l1.wav–l6.wav → Commit.
