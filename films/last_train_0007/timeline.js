@@ -28,7 +28,7 @@ window.TL = {
   ],
   lines: [
     { id: 'l1', who: 'NARATOR', t: 0.6, max: 4.8, text: 'Tengah malam. Stasiun sudah kosong... kecuali Arya.' },
-    { id: 'l2', who: 'ARYA', t: 5.1, max: 7.2, text: 'Kereta terakhir...? Untung masih ada.' },
+    { id: 'l2', who: 'ARYA', t: 5.1, max: 8.3, text: 'Kereta terakhir...? Untung masih ada.' },
     { id: 'l3', who: 'NARATOR', t: 9.8, max: 14.2, text: 'Tapi malam itu, dia bukan satu-satunya penumpang.' },
     { id: 'l4', who: 'ARYA', t: 19.6, max: 22.6, text: 'Pantulannya... kok nggak punya wajah?' },
     { id: 'l5', who: 'ARYA', t: 29.9, max: 31.8, text: 'S-siapa... kamu?' },
