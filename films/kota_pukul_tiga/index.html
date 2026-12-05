@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pukul Tiga Pagi — Film Horor Pendek</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #07090e;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 1080px;
+    height: 1920px;
+  }
+  #hud-top {
+    position: absolute;
+    top: 76px;
+    left: 48px;
+    right: 48px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 26px;
+    border-radius: 16px;
+    background: rgba(8, 12, 20, 0.84);
+    border-left: 6px solid #f59e0b;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    color: #f8fafc;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+  }
+  #clock-badge {
+    color: #fbbf24;
+    font-variant-numeric: tabular-nums;
+  }
+  #sub-box {
+    position: absolute;
+    bottom: 260px;
+    left: 54px;
+    right: 54px;
+    z-index: 25;
+    padding: 28px 34px;
+    border-radius: 22px;
+    background: rgba(7, 10, 17, 0.9);
+    border: 1.5px solid rgba(251, 191, 36, 0.35);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    text-align: center;
+  }
+  #sub-who {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: #fbbf24;
+    margin-bottom: 10px;
+  }
+  #sub-line {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.36;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="film-canvas" width="1080" height="1920"></canvas>
+    <div id="hud-top">
+      <span id="scene-badge">BABAK 1 · KOTA TANPA PETA</span>
+      <span id="clock-badge">00:00 / 01:15</span>
+    </div>
+    <div id="sub-box">
+      <div id="sub-who">NARATOR</div>
+      <div id="sub-line">Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun.</div>
+    </div>
+  </div>
+
+  <script src="./timeline.js"></script>
+  <script src="./cues.js"></script>
+  <script>
+    (function () {
+      const W = 1080;
+      const H = 1920;
+      const DUR = (window.TL && window.TL.dur) || 75;
+
+      const canvas = document.getElementById('film-canvas');
+      const ctx = canvas.getContext('2d');
+      const sceneBadge = document.getElementById('scene-badge');
+      const clockBadge = document.getElementById('clock-badge');
+      const subWho = document.getElementById('sub-who');
+      const subLine = document.getElementById('sub-line');
+
+      function clamp(v, a, b) {
+        return Math.max(a, Math.min(b, v));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * clamp(t, 0, 1);
+      }
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Math.min(DUR, Math.floor(sec)));
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const r = String(s % 60).padStart(2, '0');
+        const tm = String(Math.floor(DUR / 60)).padStart(2, '0');
+        const tr = String(DUR % 60).padStart(2, '0');
+        return `${m}:${r} / ${tm}:${tr}`;
+      }
+
+      function drawTownAndStreet(t, duskFactor, shakeX, shakeY, zoom) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 1180);
+        if (duskFactor < 0.5) {
+          const k = duskFactor * 2;
+          skyGrad.addColorStop(0, k < 0.5 ? '#2b4c7e' : '#192238');
+          skyGrad.addColorStop(0.55, k < 0.5 ? '#7aa3cc' : '#333a54');
+          skyGrad.addColorStop(1, k < 0.5 ? '#d8c3a5' : '#1b1e2b');
+        } else {
+          const k = (duskFactor - 0.5) * 2;
+          skyGrad.addColorStop(0, '#070911');
+          skyGrad.addColorStop(0.55, k < 0.5 ? '#161b2c' : '#0b0e17');
+          skyGrad.addColorStop(1, '#090c14');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Sun / Moon orb
+        const orbY = lerp(290, 220, duskFactor);
+        ctx.fillStyle = duskFactor < 0.5 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(203, 213, 225, 0.45)';
+        ctx.beginPath();
+        ctx.arc(820, orbY, 58, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Distant hills & town buildings along horizon
+        const horizonY = 1040;
+        ctx.fillStyle = duskFactor < 0.5 ? '#26384d' : '#0c111d';
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        ctx.lineTo(240, horizonY - 70);
+        ctx.lineTo(560, horizonY - 35);
+        ctx.lineTo(860, horizonY - 85);
+        ctx.lineTo(1080, horizonY - 45);
+        ctx.lineTo(1080, horizonY + 120);
+        ctx.lineTo(0, horizonY + 120);
+        ctx.closePath();
+        ctx.fill();
+
+        const shops = [
+          { x: 60, w: 230, h: 250, lit: duskFactor > 0.35 },
+          { x: 315, w: 250, h: 285, lit: duskFactor > 0.25 },
+          { x: 590, w: 215, h: 235, lit: duskFactor > 0.45 },
+          { x: 830, w: 200, h: 270, lit: duskFactor > 0.3 }
+        ];
+
+        for (const s of shops) {
+          const topY = horizonY - s.h;
+          ctx.fillStyle = duskFactor < 0.5 ? '#334155' : '#111827';
+          ctx.fillRect(s.x, topY, s.w, s.h);
+
+          // Shop canopy & warm window glow
+          ctx.fillStyle = duskFactor < 0.5 ? '#9a3412' : '#3f1d18';
+          ctx.fillRect(s.x - 8, topY + 95, s.w + 16, 26);
+
+          ctx.fillStyle = s.lit ? 'rgba(251, 191, 36, 0.55)' : 'rgba(148, 163, 184, 0.22)';
+          ctx.fillRect(s.x + 26, topY + 135, s.w - 52, 72);
+        }
+
+        // Road & sidewalk perspective
+        const roadGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+        roadGrad.addColorStop(0, duskFactor < 0.5 ? '#475569' : '#141926');
+        roadGrad.addColorStop(1, duskFactor < 0.5 ? '#1e293b' : '#06080e');
+        ctx.fillStyle = roadGrad;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Center dashed road line
+        ctx.strokeStyle = duskFactor < 0.5 ? 'rgba(250, 204, 21, 0.65)' : 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 8;
+        ctx.setLineDash([42, 36]);
+        ctx.beginPath();
+        ctx.moveTo(W / 2, horizonY + 20);
+        ctx.lineTo(W / 2, H);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Distant silhouette figure in town (subtle, eerie)
+        const figX = 540 + Math.sin(t * 0.8) * 18;
+        const figY = horizonY - 12;
+        ctx.fillStyle = duskFactor < 0.5 ? 'rgba(15, 23, 42, 0.65)' : 'rgba(226, 232, 240, 0.16)';
+        ctx.fillRect(figX - 8, figY - 46, 16, 36);
+        ctx.beginPath();
+        ctx.arc(figX, figY - 56, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawRoomAndDoor(t, st, shakeX, shakeY) {
+        const nightFactor = clamp(st.nightFactor || 0.7, 0, 1);
+        const alarmFactor = clamp(st.alarmFactor || 0, 0, 1);
+        const doorShake = Math.sin(t * 42) * clamp(st.doorTremor || 0, 0, 1) * 9;
+
+        // Room wall & floor
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, 1320);
+        wallGrad.addColorStop(0, nightFactor > 0.5 ? '#0e1422' : '#283146');
+        wallGrad.addColorStop(1, nightFactor > 0.5 ? '#070a12' : '#151b29');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, W, 1320);
+
+        const floorGrad = ctx.createLinearGradient(0, 1280, 0, H);
+        floorGrad.addColorStop(0, '#181c28');
+        floorGrad.addColorStop(1, '#05070c');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, 1280, W, H - 1280);
+
+        // Front door frame & door panel on right-center
+        const doorX = 560 + doorShake;
+        const doorY = 470;
+        const doorW = 370;
+        const doorH = 825;
+
+        ctx.fillStyle = '#33241c';
+        ctx.fillRect(doorX - 24, doorY - 24, doorW + 48, doorH + 24);
+
+        ctx.fillStyle = '#4c3526';
+        ctx.fillRect(doorX, doorY, doorW, doorH);
+
+        // Door panels & handle
+        ctx.strokeStyle = '#241710';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(doorX + 34, doorY + 42, doorW - 68, 310);
+        ctx.strokeRect(doorX + 34, doorY + 395, doorW - 68, 340);
+
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.arc(doorX + 46, doorY + 435, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eerie crack / gap glow or silhouette hint around door when breach escalates
+        if (st.doorPresence > 0.05) {
+          const g = ctx.createRadialGradient(
+            doorX + doorW * 0.45,
+            doorY + doorH * 0.56,
+            12,
+            doorX + doorW * 0.45,
+            doorY + doorH * 0.56,
+            240
+          );
+          g.addColorStop(0, `rgba(248, 250, 252, ${0.28 * st.doorPresence})`);
+          g.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(doorX - 90, doorY + 80, doorW + 180, doorH - 80);
+
+          // Silhouette figure behind/at threshold
+          const silX = doorX + doorW * 0.48 + Math.sin(t * 28) * 5 * st.doorPresence;
+          const silY = doorY + 470;
+          ctx.fillStyle = `rgba(226, 232, 240, ${0.22 + 0.35 * st.doorPresence})`;
+          ctx.fillRect(silX - 38, silY, 76, 260);
+          ctx.beginPath();
+          ctx.arc(silX, silY - 36, 32, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Ibu Sari & Raka stylized characters on left side of room
+        if (st.showIbuSari) {
+          const sariX = 245;
+          const sariY = 955;
+          ctx.fillStyle = '#7c2d12';
+          ctx.fillRect(sariX - 46, sariY, 92, 260);
+          ctx.fillStyle = '#e2c7b3';
+          ctx.beginPath();
+          ctx.arc(sariX, sariY - 38, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1e1b2e';
+          ctx.beginPath();
+          ctx.arc(sariX, sariY - 46, 35, Math.PI, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const rakaX = clamp(st.rakaX || 395, 140, 620);
+        const rakaY = 945 + Math.sin(t * 14) * (st.rakaTremor || 0) * 5;
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(rakaX - 48, rakaY, 96, 275);
+        ctx.fillStyle = '#e7cbb6';
+        ctx.beginPath();
+        ctx.arc(rakaX, rakaY - 40, 35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(rakaX, rakaY - 48, 36, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Telephone on small side table
+        const telX = 150;
+        const telY = 1095;
+        const ringPulse = st.phoneRinging ? (0.5 + 0.5 * Math.sin(t * 26)) : 0;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(telX - 55, telY + 70, 110, 120);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(telX - 34, telY + 34, 68, 38);
+        ctx.fillRect(telX - 44, telY + 18, 88, 16);
+
+        if (ringPulse > 0.1) {
+          ctx.strokeStyle = `rgba(251, 191, 36, ${0.85 * ringPulse})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(telX, telY + 25, 58 + ringPulse * 22, -Math.PI * 0.85, -Math.PI * 0.15);
+          ctx.stroke();
+        }
+
+        // Red / amber dread wash during breach
+        if (alarmFactor > 0.01) {
+          const pulse = 0.55 + 0.45 * Math.sin(t * 11);
+          ctx.fillStyle = `rgba(220, 38, 38, ${0.18 * alarmFactor * pulse})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      window.render = function (t) {
+        const ct = clamp(Number(t) || 0, 0, DUR);
+        const st = (window.TL && typeof window.TL.getState === 'function')
+          ? window.TL.getState(ct)
+          : {
+              badge: 'BABAK 1 · KOTA TANPA PETA',
+              who: 'NARATOR',
+              line: 'Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun.',
+              mode: 'town',
+              duskFactor: 0.0,
+              nightFactor: 0.7,
+              alarmFactor: 0.0,
+              doorTremor: 0.0,
+              doorPresence: 0.0,
+              showIbuSari: false,
+              rakaX: 395,
+              rakaTremor: 0.0,
+              phoneRinging: false,
+              cameraShake: 0.0,
+              zoom: 1.0,
+              blackout: 0.0
+            };
+
+        sceneBadge.textContent = st.badge;
+        clockBadge.textContent = fmtTime(ct);
+        subWho.textContent = st.who;
+        subLine.textContent = st.line;
+
+        const shakeMag = clamp(st.cameraShake || 0, 0, 1) * 14;
+        const shakeX = Math.sin(t * 37) * shakeMag;
+        const shakeY = Math.cos(t * 43) * shakeMag;
+        const zoom = st.zoom || 1.0;
+
+        ctx.save();
+        ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-W / 2, -H / 2);
+
+        if (st.mode === 'town') {
+          drawTownAndStreet(ct, st.duskFactor || 0, shakeX, shakeY, zoom);
+        } else {
+          drawRoomAndDoor(ct, st, shakeX, shakeY);
+        }
+
+        // Edge vignette
+        const vig = ctx.createRadialGradient(W / 2, H * 0.46, W * 0.25, W / 2, H * 0.5, W * 0.85);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, 'rgba(2, 4, 9, 0.72)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.restore();
+
+        const bo = clamp(st.blackout || 0, 0, 1);
+        if (bo > 0.01) {
+          ctx.fillStyle = `rgba(3, 5, 10, ${bo})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+      };
+
+      window.DUR = DUR;
+      window.READY = true;
+      window.render(0);
+    })();
+  </script>
+</body>
+</html>
