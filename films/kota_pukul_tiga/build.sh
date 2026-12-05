@@ -19,7 +19,8 @@ export OUT_DIR VO_DIR DURATION FPS
 python3 - << 'PY' > "$OUT_DIR/lines_manifest.json"
 import json, os, shutil, subprocess
 
-vo_dir = os.environ.get("VO_DIR", "")
+vo_dir = os.environ.get("VO_DIR") or "vo"
+os.makedirs(vo_dir, exist_ok=True)
 lines = [
     ("l01", "NARATOR", "id-ID-ArdiNeural", "+0%", "-4Hz", "Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun."),
     ("l02", "NARATOR", "id-ID-ArdiNeural", "+0%", "-4Hz", "Tidak ada yang tahu kapan kota itu dibangun."),
@@ -73,8 +74,9 @@ PY
 python3 - << 'PY'
 import json, os, subprocess
 
-out_dir = os.environ["OUT_DIR"]
-dur = float(os.environ.get("DURATION", "75"))
+out_dir = os.environ.get("OUT_DIR") or "out"
+os.makedirs(out_dir, exist_ok=True)
+dur = float(os.environ.get("DURATION") or "75")
 manifest_path = os.path.join(out_dir, "lines_manifest.json")
 track_wav = os.path.join(out_dir, "track.wav")
 
