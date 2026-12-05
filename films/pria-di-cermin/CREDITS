@@ -1,0 +1,3 @@
+Pria yang Tinggal di Cermin - 3D horror short (1080x1920).
+Visual: Three.js scene dibuat prosedural (tanpa aset pihak ketiga).
+Audio: sound design disintesis dengan numpy/scipy. Narasi: file milik pengguna (pria_yang_tinggal_di_cermin.wav), dipasang di editor.
