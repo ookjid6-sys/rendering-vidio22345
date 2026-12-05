@@ -13,11 +13,13 @@ FPS="${FPS_SEC:-30}"
 WIDTH=1080
 HEIGHT=1920
 
-# Generate Indonesian TTS voiceover clips into $VO_DIR/vo_*.wav using edge-tts if available
+export OUT_DIR VO_DIR DURATION FPS
+
+# Generate Indonesian TTS voiceover clips into $VO_DIR/l*.wav using edge-tts if available
 python3 - << 'PY' > "$OUT_DIR/lines_manifest.json"
 import json, os, shutil, subprocess
 
-vo_dir = os.environ.get("VO_DIR_ENV", "")
+vo_dir = os.environ.get("VO_DIR", "")
 lines = [
     ("l01", "NARATOR", "id-ID-ArdiNeural", "+0%", "-4Hz", "Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun."),
     ("l02", "NARATOR", "id-ID-ArdiNeural", "+0%", "-4Hz", "Tidak ada yang tahu kapan kota itu dibangun."),
@@ -71,9 +73,8 @@ PY
 python3 - << 'PY'
 import json, os, subprocess
 
-out_dir = os.environ["OUT_DIR_ENV"]
-vo_dir = os.environ["VO_DIR_ENV"]
-dur = float(os.environ.get("DURATION_ENV", "75"))
+out_dir = os.environ["OUT_DIR"]
+dur = float(os.environ.get("DURATION", "75"))
 manifest_path = os.path.join(out_dir, "lines_manifest.json")
 track_wav = os.path.join(out_dir, "track.wav")
 
@@ -206,8 +207,7 @@ server.listen(0, '127.0.0.1', () => {
 });
 EOF
 
-  OUT_DIR_ENV="$OUT_DIR" VO_DIR_ENV="$VO_DIR" DURATION_ENV="$DURATION" \
-    node "$OUT_DIR/render_frames.js" "$HERE" "$FRAMES_DIR" "$BROWSER_BIN" "$DURATION" "$FPS" || true
+  node "$OUT_DIR/render_frames.js" "$HERE" "$FRAMES_DIR" "$BROWSER_BIN" "$DURATION" "$FPS" || true
   CAPTURED="$(find "$FRAMES_DIR" -maxdepth 1 -name 'frame_*.png' -size +2k 2>/dev/null | wc -l | tr -d ' ')"
 fi
 
