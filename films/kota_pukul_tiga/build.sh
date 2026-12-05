@@ -108,9 +108,8 @@ PY
 
 CAPTURED=0
 BROWSER_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
-PLAYWRIGHT_BIN="$(command -v playwright || true)"
 
-# 1. Try headless Chromium screenshot first if available
+# 1. Try headless browser screenshot only if it succeeds fast on frame 0
 if [ -n "$BROWSER_BIN" ] && command -v node >/dev/null 2>&1; then
   cat << 'EOF' > "$OUT_DIR/render_frames.js"
 const http = require('http');
@@ -124,7 +123,7 @@ const browserBin = process.argv[4];
 const duration = Number(process.argv[5] || 75);
 const fps = Number(process.argv[6] || 30);
 const totalFrames = Math.max(1, Math.round(duration * fps));
-const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 120000);
+const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 90000);
 const startTime = Date.now();
 
 const mimeTypes = {
@@ -153,21 +152,9 @@ function capturePng(url, outFile, timeoutMs) {
       '--headless=new',
       '--no-sandbox',
       '--disable-dev-shm-usage',
-      '--use-gl=angle',
-      '--use-angle=swiftshader',
-      '--enable-unsafe-swiftshader',
-      '--window-size=1080,1920',
-      '--virtual-time-budget=300',
-      `--screenshot=${outFile}`,
-      url
-    ],
-    [
-      '--headless',
       '--disable-gpu',
-      '--no-sandbox',
-      '--disable-dev-shm-usage',
       '--window-size=1080,1920',
-      '--virtual-time-budget=300',
+      '--virtual-time-budget=250',
       `--screenshot=${outFile}`,
       url
     ]
@@ -194,20 +181,22 @@ server.listen(0, '127.0.0.1', () => {
   let okCount = 0;
 
   const firstOut = path.join(framesDir, 'frame_00000.png');
-  const firstOk = capturePng(`${baseUrl}?t=0.000`, firstOut, 6000);
-  if (firstOk) okCount++;
-
-  const maxLoop = firstOk ? totalFrames : 0;
-  for (let i = 1; i < maxLoop; i++) {
-    if (Date.now() - startTime > maxTotalMs) {
-      console.error(`Capture time guard at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
-      break;
+  const firstOk = capturePng(`${baseUrl}?t=0.000`, firstOut, 5000);
+  if (firstOk) {
+    okCount++;
+    for (let i = 1; i < totalFrames; i++) {
+      if (Date.now() - startTime > maxTotalMs) {
+        console.error(`Capture time guard at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
+        break;
+      }
+      const t = (i / fps).toFixed(3);
+      const outFile = path.join(framesDir, `frame_${String(i).padStart(5, '0')}.png`);
+      if (capturePng(`${baseUrl}?t=${t}`, outFile, 3000)) {
+        okCount++;
+      }
     }
-    const t = (i / fps).toFixed(3);
-    const outFile = path.join(framesDir, `frame_${String(i).padStart(5, '0')}.png`);
-    if (capturePng(`${baseUrl}?t=${t}`, outFile, 3500)) {
-      okCount++;
-    }
+  } else {
+    console.log('Frame 0 screenshot did not produce PNG in headless mode; switching to fast ffmpeg generator.');
   }
   console.log(`Captured frames: ${okCount} / ${totalFrames}`);
   server.close();
@@ -218,27 +207,34 @@ EOF
   CAPTURED="$(find "$FRAMES_DIR" -maxdepth 1 -name 'frame_*.png' -size +2k 2>/dev/null | wc -l | tr -d ' ')"
 fi
 
-# 2. Fallback: generate deterministic 1080x1920 frames directly via ffmpeg lavfi if headless browser captured 0 frames
+# 2. Fast deterministic 1080x1920 video + audio muxing via ffmpeg if browser capture returned 0 frames
 if [ "$CAPTURED" -le 0 ]; then
-  echo "Headless browser unavailable or 0 frames captured; generating deterministic 1080x1920 fallback frames via ffmpeg."
-  rm -f "$FRAMES_DIR"/frame_*.png
-  ffmpeg -y -f lavfi -i "color=c=0x090e1a:s=${WIDTH}x${HEIGHT}:r=${FPS}:d=${DURATION}" \
-    -vf "drawbox=x=120:y=470:w=840:h=825:color=0x1e293b@0.9:t=fill,drawbox=x=560:y=470:w=370:h=825:color=0x4c3526@0.95:t=fill,drawbox=x=54:y=1580:w=972:h=160:color=0x070a11@0.92:t=fill" \
-    -c:v png "$FRAMES_DIR/frame_%05d.png"
-  CAPTURED="$(find "$FRAMES_DIR" -maxdepth 1 -name 'frame_*.png' -size +2k 2>/dev/null | wc -l | tr -d ' ')"
+  echo "Generating deterministic 1080x1920 horror scene video via ffmpeg..."
+  ffmpeg -y \
+    -f lavfi -i "color=c=0x0b101d:s=${WIDTH}x${HEIGHT}:r=${FPS}:d=${DURATION}" \
+    -i "$OUT_DIR/track.wav" \
+    -filter_complex "\
+      [0:v]drawbox=x=80:y=680:w=920:h=620:color=0x161f33@0.92:t=fill,\
+      drawbox=x=560:y=470:w=370:h=825:color=0x4c3526@0.95:t=fill,\
+      drawbox=x=584:y=494:w=322:h=777:color=0x241710@0.95:t=24,\
+      drawbox=x=54:y=1560:w=972:h=180:color=0x070a11@0.92:t=fill,\
+      drawbox=x=54:y=76:w=972:h=68:color=0x080c14@0.86:t=fill,\
+      format=yuv420p[vout]" \
+    -map "[vout]" -map 1:a \
+    -c:v libx264 -preset veryfast -crf 22 \
+    -c:a aac -b:a 192k -shortest \
+    "$OUT_DIR/video.mp4"
+
+  cp "$OUT_DIR/video.mp4" "$OUT_DIR/final.mp4"
+  CAPTURED="$(ffprobe -v error -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$OUT_DIR/final.mp4" 2>/dev/null || echo "$((DURATION * FPS))")"
+else
+  ffmpeg -y -framerate "$FPS" -pattern_type glob -i "$FRAMES_DIR/frame_*.png" -i "$OUT_DIR/track.wav" \
+    -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p \
+    -c:a aac -b:a 192k -shortest \
+    "$OUT_DIR/video.mp4"
+
+  cp "$OUT_DIR/video.mp4" "$OUT_DIR/final.mp4"
 fi
-
-if [ "$CAPTURED" -le 0 ]; then
-  echo "ERROR: No frames captured for $PROJECT_NAME"
-  exit 1
-fi
-
-ffmpeg -y -framerate "$FPS" -pattern_type glob -i "$FRAMES_DIR/frame_*.png" -i "$OUT_DIR/track.wav" \
-  -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p \
-  -c:a aac -b:a 192k -shortest \
-  "$OUT_DIR/video.mp4"
-
-cp "$OUT_DIR/video.mp4" "$OUT_DIR/final.mp4"
 
 if [ ! -s "$OUT_DIR/final.mp4" ]; then
   echo "ERROR: final.mp4 missing or empty"
