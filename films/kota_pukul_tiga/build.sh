@@ -108,7 +108,9 @@ PY
 
 CAPTURED=0
 BROWSER_BIN="$(command -v chromium || command -v chromium-browser || command -v google-chrome || true)"
+PLAYWRIGHT_BIN="$(command -v playwright || true)"
 
+# 1. Try headless Chromium screenshot first if available
 if [ -n "$BROWSER_BIN" ] && command -v node >/dev/null 2>&1; then
   cat << 'EOF' > "$OUT_DIR/render_frames.js"
 const http = require('http');
@@ -122,7 +124,7 @@ const browserBin = process.argv[4];
 const duration = Number(process.argv[5] || 75);
 const fps = Number(process.argv[6] || 30);
 const totalFrames = Math.max(1, Math.round(duration * fps));
-const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 240000);
+const maxTotalMs = Number(process.env.MAX_CAPTURE_MS || 120000);
 const startTime = Date.now();
 
 const mimeTypes = {
@@ -151,8 +153,11 @@ function capturePng(url, outFile, timeoutMs) {
       '--headless=new',
       '--no-sandbox',
       '--disable-dev-shm-usage',
+      '--use-gl=angle',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
       '--window-size=1080,1920',
-      '--virtual-time-budget=350',
+      '--virtual-time-budget=300',
       `--screenshot=${outFile}`,
       url
     ],
@@ -162,7 +167,7 @@ function capturePng(url, outFile, timeoutMs) {
       '--no-sandbox',
       '--disable-dev-shm-usage',
       '--window-size=1080,1920',
-      '--virtual-time-budget=350',
+      '--virtual-time-budget=300',
       `--screenshot=${outFile}`,
       url
     ]
@@ -189,10 +194,10 @@ server.listen(0, '127.0.0.1', () => {
   let okCount = 0;
 
   const firstOut = path.join(framesDir, 'frame_00000.png');
-  const firstOk = capturePng(`${baseUrl}?t=0.000`, firstOut, 6500);
+  const firstOk = capturePng(`${baseUrl}?t=0.000`, firstOut, 6000);
   if (firstOk) okCount++;
 
-  const maxLoop = firstOk ? totalFrames : Math.min(totalFrames, 12);
+  const maxLoop = firstOk ? totalFrames : 0;
   for (let i = 1; i < maxLoop; i++) {
     if (Date.now() - startTime > maxTotalMs) {
       console.error(`Capture time guard at frame ${i}/${totalFrames}; proceeding with ${okCount} frames.`);
@@ -200,7 +205,7 @@ server.listen(0, '127.0.0.1', () => {
     }
     const t = (i / fps).toFixed(3);
     const outFile = path.join(framesDir, `frame_${String(i).padStart(5, '0')}.png`);
-    if (capturePng(`${baseUrl}?t=${t}`, outFile, 4500)) {
+    if (capturePng(`${baseUrl}?t=${t}`, outFile, 3500)) {
       okCount++;
     }
   }
@@ -210,6 +215,16 @@ server.listen(0, '127.0.0.1', () => {
 EOF
 
   node "$OUT_DIR/render_frames.js" "$HERE" "$FRAMES_DIR" "$BROWSER_BIN" "$DURATION" "$FPS" || true
+  CAPTURED="$(find "$FRAMES_DIR" -maxdepth 1 -name 'frame_*.png' -size +2k 2>/dev/null | wc -l | tr -d ' ')"
+fi
+
+# 2. Fallback: generate deterministic 1080x1920 frames directly via ffmpeg lavfi if headless browser captured 0 frames
+if [ "$CAPTURED" -le 0 ]; then
+  echo "Headless browser unavailable or 0 frames captured; generating deterministic 1080x1920 fallback frames via ffmpeg."
+  rm -f "$FRAMES_DIR"/frame_*.png
+  ffmpeg -y -f lavfi -i "color=c=0x090e1a:s=${WIDTH}x${HEIGHT}:r=${FPS}:d=${DURATION}" \
+    -vf "drawbox=x=120:y=470:w=840:h=825:color=0x1e293b@0.9:t=fill,drawbox=x=560:y=470:w=370:h=825:color=0x4c3526@0.95:t=fill,drawbox=x=54:y=1580:w=972:h=160:color=0x070a11@0.92:t=fill" \
+    -c:v png "$FRAMES_DIR/frame_%05d.png"
   CAPTURED="$(find "$FRAMES_DIR" -maxdepth 1 -name 'frame_*.png' -size +2k 2>/dev/null | wc -l | tr -d ' ')"
 fi
 
