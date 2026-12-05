@@ -6,7 +6,7 @@
 <title>Pukul Tiga Pagi — Lemo 3D Horror</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#090d18}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a2438}
 canvas{display:block;width:100%;height:100%}
 #overlay{
  position:absolute;inset:0;pointer-events:none;
@@ -45,17 +45,17 @@ renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#1a2438');
-scene.fog = new THREE.Fog('#1a2438', 16, 58);
+scene.background = new THREE.Color('#2d3e5e');
+scene.fog = new THREE.Fog('#2d3e5e', 25, 85);
 
 const camera = new THREE.OrthographicCamera(-3.04, 3.04, 5.4, -5.4, 0.1, 100);
 camera.position.set(0, 0, 30);
 camera.lookAt(0, 0, 0);
 
-const hemiLight = new THREE.HemisphereLight('#dce7ff', '#3a2d24', 2.2);
+const hemiLight = new THREE.HemisphereLight('#dce7ff', '#3a2d24', 2.4);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight('#ffdfa8', 3.2);
+const sunLight = new THREE.DirectionalLight('#ffdfa8', 3.4);
 sunLight.position.set(-8, 12, 15);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(1024, 1024);
@@ -100,7 +100,7 @@ function limb(p, a, b, r1, r2, m) {
 function pxX(x) { return (Number(x ?? 960) - 960) / 100; }
 function pxY(y) { return (540 - Number(y ?? 800)) / 100; }
 
-const sky = new THREE.Mesh(new THREE.PlaneGeometry(100, 60), M('#263552'));
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(100, 60), M('#2d3e5e'));
 sky.position.z = -12;
 world.add(sky);
 
@@ -110,21 +110,21 @@ for (let i = 0; i < 5; i++) {
   hills.push(sphere(world, -10 + i * 5, -4.6 - (i % 2) * 0.25, -5, 4.5, 1.5, 1.2, M('#2b3b4e')));
 }
 
-// Detailed town set: sidewalk, road markings, street lamps, shops, awnings, trees, and lit windows
+// Detailed town set in front of sky/hills so actors and buildings stay clearly visible
 const townGroup = new THREE.Group();
-const buildingMat = M('#273347', 0.82);
-const shopWallAltMat = M('#313a4e', 0.82);
-const roofMat = M('#592d1d', 0.85);
-const awningMat = M('#7c2d12', 0.85);
-const sidewalkMat = M('#475569', 0.9);
-const roadMat = M('#1e293b', 0.92);
-const poleMat = M('#334155', 0.5, 0.4);
-const foliageMat = M('#2f4f3c', 0.88);
-const trunkMat = M('#4a3222', 0.9);
+const buildingMat = M('#2d3c54', 0.82);
+const shopWallAltMat = M('#38445c', 0.82);
+const roofMat = M('#6e351f', 0.85);
+const awningMat = M('#9a3412', 0.85);
+const sidewalkMat = M('#52627a', 0.9);
+const roadMat = M('#253247', 0.92);
+const poleMat = M('#475569', 0.5, 0.4);
+const foliageMat = M('#355c44', 0.88);
+const trunkMat = M('#593b28', 0.9);
 const litWindowMat = new THREE.MeshStandardMaterial({
   color: '#fbbf24',
   emissive: '#d97706',
-  emissiveIntensity: 0.8,
+  emissiveIntensity: 0.85,
   roughness: 0.3
 });
 const lampBulbMat = new THREE.MeshStandardMaterial({
@@ -134,19 +134,19 @@ const lampBulbMat = new THREE.MeshStandardMaterial({
   roughness: 0.2
 });
 
-box(townGroup, 0, -4.72, -5.2, 18, 0.22, 1.8, sidewalkMat);
-box(townGroup, 0, -4.88, -3.5, 18, 0.16, 2.2, roadMat);
+box(townGroup, 0, -4.72, -3.4, 18, 0.22, 1.8, sidewalkMat);
+box(townGroup, 0, -4.88, -1.8, 18, 0.16, 2.2, roadMat);
 for (let rx = -4.5; rx <= 4.5; rx += 1.5) {
-  box(townGroup, rx, -4.79, -3.5, 0.55, 0.04, 0.08, M('#cbd5e1', 0.7));
+  box(townGroup, rx, -4.79, -1.8, 0.55, 0.04, 0.08, M('#cbd5e1', 0.7));
 }
 
 const townWindows = [];
 const lampBulbs = [];
 const bCoords = [
-  [-2.35, -3.45, -6.5, 1.22, 1.75, 1.1, buildingMat],
-  [-0.85, -3.35, -6.8, 1.38, 2.0, 1.1, shopWallAltMat],
-  [0.85, -3.45, -6.6, 1.28, 1.7, 1.1, buildingMat],
-  [2.3, -3.4, -6.7, 1.25, 1.9, 1.1, shopWallAltMat]
+  [-2.35, -3.45, -4.2, 1.22, 1.75, 1.0, buildingMat],
+  [-0.85, -3.35, -4.4, 1.38, 2.0, 1.0, shopWallAltMat],
+  [0.85, -3.45, -4.2, 1.28, 1.7, 1.0, buildingMat],
+  [2.3, -3.4, -4.3, 1.25, 1.9, 1.0, shopWallAltMat]
 ];
 for (const [bx, by, bz, bw, bh, bd, wMat] of bCoords) {
   box(townGroup, bx, by, bz, bw, bh, bd, wMat);
@@ -159,27 +159,27 @@ for (const [bx, by, bz, bw, bh, bd, wMat] of bCoords) {
 }
 
 for (const lx of [-1.65, 1.65]) {
-  limb(townGroup, [lx, -4.65, -5.3], [lx, -2.55, -5.3], 0.06, 0.045, poleMat);
-  box(townGroup, lx + 0.18, -2.52, -5.3, 0.42, 0.06, 0.08, poleMat);
-  const bulb = sphere(townGroup, lx + 0.34, -2.6, -5.3, 0.11, 0.08, 0.11, lampBulbMat);
+  limb(townGroup, [lx, -4.65, -3.5], [lx, -2.55, -3.5], 0.06, 0.045, poleMat);
+  box(townGroup, lx + 0.18, -2.52, -3.5, 0.42, 0.06, 0.08, poleMat);
+  const bulb = sphere(townGroup, lx + 0.34, -2.6, -3.5, 0.11, 0.08, 0.11, lampBulbMat);
   lampBulbs.push(bulb);
 }
 
 for (const tx of [-3.05, 0.05, 3.05]) {
-  limb(townGroup, [tx, -4.65, -5.5], [tx, -3.7, -5.5], 0.09, 0.06, trunkMat);
-  sphere(townGroup, tx, -3.45, -5.5, 0.46, 0.52, 0.42, foliageMat);
-  sphere(townGroup, tx - 0.18, -3.6, -5.4, 0.32, 0.34, 0.32, foliageMat);
-  sphere(townGroup, tx + 0.18, -3.55, -5.4, 0.34, 0.36, 0.32, foliageMat);
+  limb(townGroup, [tx, -4.65, -3.6], [tx, -3.7, -3.6], 0.09, 0.06, trunkMat);
+  sphere(townGroup, tx, -3.45, -3.6, 0.46, 0.52, 0.42, foliageMat);
+  sphere(townGroup, tx - 0.18, -3.6, -3.5, 0.32, 0.34, 0.32, foliageMat);
+  sphere(townGroup, tx + 0.18, -3.55, -3.5, 0.34, 0.36, 0.32, foliageMat);
 }
 world.add(townGroup);
 
-// Detailed room set: walls, baseboard, framed wall clock, window, door frame, panels, handle, desk, and rotary phone
+// Detailed room set placed cleanly in front of sky/hills so depth & props read crisply
 const roomGroup = new THREE.Group();
-const wallMat = M('#1b2436', 0.9);
-const trimMat = M('#2a354b', 0.85);
-const doorFrameMat = M('#2d1c14', 0.85);
-const doorPanelMat = M('#543827', 0.75);
-const doorInsetMat = M('#3e281b', 0.82);
+const wallMat = M('#222e45', 0.9);
+const trimMat = M('#33425e', 0.85);
+const doorFrameMat = M('#3b2419', 0.85);
+const doorPanelMat = M('#66432e', 0.75);
+const doorInsetMat = M('#4c3020', 0.82);
 const brassMat = M('#eab308', 0.35, 0.5);
 const ghostMat = new THREE.MeshStandardMaterial({
   color: '#e2e8f0',
@@ -190,14 +190,14 @@ const ghostMat = new THREE.MeshStandardMaterial({
   roughness: 0.6
 });
 
-box(roomGroup, 0, -0.5, -5.8, 8.6, 7.8, 0.25, wallMat);
-box(roomGroup, 0, -4.25, -5.65, 8.6, 0.22, 0.12, trimMat);
+box(roomGroup, 0, -0.5, -4.0, 8.6, 7.8, 0.25, wallMat);
+box(roomGroup, 0, -4.25, -3.85, 8.6, 0.22, 0.12, trimMat);
 
 // Framed wall picture & clock
-box(roomGroup, -0.25, -1.35, -5.64, 1.05, 0.82, 0.08, trimMat);
-box(roomGroup, -0.25, -1.35, -5.59, 0.88, 0.65, 0.04, M('#28384e', 0.75));
+box(roomGroup, -0.25, -1.35, -3.84, 1.05, 0.82, 0.08, trimMat);
+box(roomGroup, -0.25, -1.35, -3.79, 0.88, 0.65, 0.04, M('#314561', 0.75));
 const clockGroup = new THREE.Group();
-clockGroup.position.set(0.35, -0.35, -5.62);
+clockGroup.position.set(0.35, -0.35, -3.82);
 sphere(clockGroup, 0, 0, 0, 0.28, 0.28, 0.06, trimMat);
 sphere(clockGroup, 0, 0, 0.03, 0.23, 0.23, 0.04, M('#f8fafc', 0.4));
 box(clockGroup, 0, 0.06, 0.06, 0.025, 0.12, 0.02, M('#0f172a', 0.5));
@@ -206,8 +206,8 @@ roomGroup.add(clockGroup);
 
 // Haunted front door with top/bottom panels, keyhole, and brass handle
 const doorPivot = new THREE.Group();
-doorPivot.position.set(1.45, -1.65, -5.55);
-box(roomGroup, 1.45, -1.65, -5.62, 1.56, 3.38, 0.22, doorFrameMat);
+doorPivot.position.set(1.45, -1.65, -3.75);
+box(roomGroup, 1.45, -1.65, -3.82, 1.56, 3.38, 0.22, doorFrameMat);
 box(doorPivot, 0, 0, 0.04, 1.32, 3.12, 0.14, doorPanelMat);
 box(doorPivot, 0, 0.72, 0.11, 0.92, 1.15, 0.04, doorInsetMat);
 box(doorPivot, 0, -0.72, 0.11, 0.92, 1.15, 0.04, doorInsetMat);
@@ -216,7 +216,7 @@ box(doorPivot, -0.48, -0.04, 0.16, 0.03, 0.14, 0.04, brassMat);
 roomGroup.add(doorPivot);
 
 const doorSilhouette = new THREE.Group();
-doorSilhouette.position.set(1.45, -2.05, -5.85);
+doorSilhouette.position.set(1.45, -2.05, -4.05);
 sphere(doorSilhouette, 0, 0.55, 0, 0.34, 0.72, 0.24, ghostMat);
 sphere(doorSilhouette, 0, 1.18, 0, 0.25, 0.28, 0.25, ghostMat);
 sphere(doorSilhouette, -0.08, 1.22, 0.21, 0.04, 0.05, 0.03, M('#0f172a', 0.2));
@@ -224,15 +224,15 @@ sphere(doorSilhouette, 0.08, 1.22, 0.21, 0.04, 0.05, 0.03, M('#0f172a', 0.2));
 doorSilhouette.visible = false;
 roomGroup.add(doorSilhouette);
 
-// Vintage desk, lamp, and ringing telephone on left side of room
-box(roomGroup, -1.65, -3.55, -4.8, 1.4, 0.85, 0.72, M('#3b281c', 0.8));
-box(roomGroup, -1.65, -3.1, -4.8, 1.48, 0.08, 0.78, M('#4d3424', 0.75));
+// Vintage desk and ringing telephone on left side of room
+box(roomGroup, -1.65, -3.55, -2.6, 1.4, 0.85, 0.72, M('#4a3223', 0.8));
+box(roomGroup, -1.65, -3.1, -2.6, 1.48, 0.08, 0.78, M('#5e402d', 0.75));
 const phoneGroup = new THREE.Group();
-phoneGroup.position.set(-1.65, -2.98, -4.75);
-box(phoneGroup, 0, 0.12, 0, 0.42, 0.24, 0.34, M('#334155', 0.5));
-box(phoneGroup, 0, 0.28, 0, 0.48, 0.1, 0.14, M('#0f172a', 0.4));
-sphere(phoneGroup, -0.14, 0.28, 0.02, 0.09, 0.07, 0.09, M('#1e293b', 0.4));
-sphere(phoneGroup, 0.14, 0.28, 0.02, 0.09, 0.07, 0.09, M('#1e293b', 0.4));
+phoneGroup.position.set(-1.65, -2.98, -2.55);
+box(phoneGroup, 0, 0.12, 0, 0.42, 0.24, 0.34, M('#3b4c63', 0.5));
+box(phoneGroup, 0, 0.28, 0, 0.48, 0.1, 0.14, M('#172033', 0.4));
+sphere(phoneGroup, -0.14, 0.28, 0.02, 0.09, 0.07, 0.09, M('#24324a', 0.4));
+sphere(phoneGroup, 0.14, 0.28, 0.02, 0.09, 0.07, 0.09, M('#24324a', 0.4));
 roomGroup.add(phoneGroup);
 roomGroup.visible = false;
 world.add(roomGroup);
@@ -256,7 +256,7 @@ world.add(stars);
 const particles = new THREE.Group();
 const particleMeshes = [];
 for (let i = 0; i < 150; i++) {
-  const p = sphere(particles, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 14, -3, 0.028, 0.028, 0.028, M('#e2e8f0'));
+  const p = sphere(particles, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 14, -1.5, 0.028, 0.028, 0.028, M('#e2e8f0'));
   p.userData = { speed: 0.3 + Math.random() * 1.5, offset: Math.random() * 10 };
   particleMeshes.push(p);
 }
@@ -268,11 +268,11 @@ for (let i = 0; i < 12; i++) {
     fogLayer,
     (Math.random() - 0.5) * 20,
     (Math.random() - 0.5) * 7,
-    -1,
+    -0.5,
     1.8,
     0.35,
     0.18,
-    new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.14, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.12, depthWrite: false })
   );
   f.userData = { speed: 0.12 + Math.random() * 0.2 };
 }
@@ -371,7 +371,7 @@ function updateActor(ch, a, t) {
   ch.position.set(
     pxX(THREE.MathUtils.lerp(start[0], end[0], p)) + jitter,
     pxY(THREE.MathUtils.lerp(start[1], end[1], p)),
-    -4.6
+    -2.2
   );
   ch.scale.setScalar((a.h || 300) / 300);
   u.rig.scale.x = a.dir ?? 1;
@@ -460,14 +460,14 @@ function updateEnvironment(sc, t) {
   const isRoom = sc.set === 'room';
   const theme = sc.theme || TL.theme || 'horror';
 
-  let bg = night ? '#0d1324' : '#35496b';
-  if (theme === 'horror' && !night) bg = '#27364f';
-  if (isRoom) bg = night ? '#090d18' : '#1b2436';
+  let bg = night ? '#1b2742' : '#4a6491';
+  if (theme === 'horror' && !night) bg = '#3a4f73';
+  if (isRoom) bg = night ? '#182238' : '#2b3b59';
 
   scene.background.set(bg);
   scene.fog.color.set(bg);
-  scene.fog.near = sc.fx === 'fog' ? 5 : 16;
-  scene.fog.far = sc.fx === 'fog' ? 28 : 58;
+  scene.fog.near = sc.fx === 'fog' ? 18 : 28;
+  scene.fog.far = sc.fx === 'fog' ? 75 : 95;
 
   sky.material.color.set(bg);
   sun.visible = !isRoom && !night && sc.sun !== false;
@@ -479,11 +479,11 @@ function updateEnvironment(sc, t) {
 
   townWindows.forEach((w, idx) => {
     const lit = night || (idx % 2 === 0);
-    w.material.emissiveIntensity = lit ? 0.85 : 0.15;
+    w.material.emissiveIntensity = lit ? 0.9 : 0.25;
   });
 
   lampBulbs.forEach((b, idx) => {
-    const flicker = night ? (0.75 + 0.25 * Math.sin(t * 19 + idx)) : 0.25;
+    const flicker = night ? (0.75 + 0.25 * Math.sin(t * 19 + idx)) : 0.35;
     b.material.emissiveIntensity = flicker;
   });
 
@@ -499,7 +499,7 @@ function updateEnvironment(sc, t) {
 
   if (sc.hill1) hills[0].material.color.set(sc.hill1);
   if (sc.hill2 && hills[1]) hills[1].material.color.set(sc.hill2);
-  ground.material.color.set(sc.ground || (isRoom ? '#1e2433' : '#384438'));
+  ground.material.color.set(sc.ground || (isRoom ? '#252f45' : '#3d4d3d'));
 
   clouds.forEach(c => (c.visible = !isRoom && !night));
   fogLayer.visible = sc.fx === 'fog';
