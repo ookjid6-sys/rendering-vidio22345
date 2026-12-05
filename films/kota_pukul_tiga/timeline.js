@@ -3,8 +3,10 @@ window.TL = {
   theme: 'horror',
   cam: [
     [0, 960, 540, 1.0, 1],
-    [34, 960, 540, 1.08, 1],
-    [55, 1020, 540, 1.15, 1],
+    [14.5, 1020, 540, 1.08, 1],
+    [29.5, 960, 540, 1.12, 1],
+    [45.8, 1010, 540, 1.15, 1],
+    [62.2, 1060, 540, 1.22, 1],
     [75, 960, 540, 1.1, 0]
   ],
   cast: [
@@ -35,7 +37,7 @@ window.TL = {
   ],
   scenes: [
     {
-      t: [0, 20],
+      t: [0, 14.5],
       set: 'town',
       title: 'BABAK 1 · KOTA TANPA PETA',
       subtitle: 'Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun.',
@@ -50,11 +52,31 @@ window.TL = {
       hill2: '#1f2d3d',
       ground: '#384438',
       actors: [
-        { id: 'raka', pos: [760, 820], to: [1120, 820], t0: 2, t1: 18, dir: 1, h: 270 }
+        { id: 'raka', pos: [700, 820], to: [1140, 820], t0: 1.0, t1: 14.0, dir: 1, h: 270 }
       ]
     },
     {
-      t: [20, 34],
+      t: [14.5, 29.5],
+      set: 'town',
+      title: 'BABAK 1 · SIANG HARI',
+      subtitle: 'Kota itu terlihat sangat normal pada siang hari.',
+      theme: 'horror',
+      night: false,
+      fx: 'dust',
+      sun: true,
+      sunX: 1120,
+      sunY: 190,
+      sunR: 88,
+      hill1: '#354a61',
+      hill2: '#26394d',
+      ground: '#435442',
+      actors: [
+        { id: 'ibu_sari', pos: [680, 820], dir: 1, h: 275 },
+        { id: 'raka', pos: [1120, 820], to: [880, 820], t0: 16.0, t1: 25.0, dir: -1, h: 270 }
+      ]
+    },
+    {
+      t: [29.5, 34.0],
       set: 'town',
       title: 'BABAK 1 · SENJA KE MALAM',
       subtitle: 'Tapi ketika malam tiba, semuanya berubah.',
@@ -66,11 +88,11 @@ window.TL = {
       hill2: '#111826',
       ground: '#1b2420',
       actors: [
-        { id: 'raka', pos: [1040, 820], dir: -1, h: 270, face: 'sad' }
+        { id: 'raka', pos: [960, 820], dir: -1, h: 275, face: 'sad' }
       ]
     },
     {
-      t: [34, 49.8],
+      t: [34.0, 49.8],
       set: 'room',
       title: 'BABAK 2 · PERINGATAN IBU SARI',
       subtitle: 'Jangan pernah membuka pintu setelah pukul tiga pagi.',
@@ -83,18 +105,33 @@ window.TL = {
       ]
     },
     {
-      t: [49.8, 65.8],
+      t: [49.8, 62.2],
       set: 'room',
       title: 'BABAK 3 · PUKUL 03.00',
       subtitle: 'Kak, tolong bukain pintunya.',
       theme: 'horror',
       night: true,
       fx: 'fog',
-      doorTremor: 0.4,
-      doorPresence: 0.55,
+      doorTremor: 0.45,
+      doorPresence: 0.6,
+      actors: [
+        { id: 'raka', pos: [960, 810], to: [1180, 810], t0: 52.0, t1: 61.5, dir: 1, h: 300, tremor: 0.35 }
+      ]
+    },
+    {
+      t: [62.2, 65.8],
+      set: 'room',
+      title: 'BABAK 3 · TELEPON BERDERING',
+      subtitle: 'Raka mendekati pintu. Namun sebelum tangannya menyentuh gagang pintu, telepon rumahnya tiba-tiba berdering.',
+      theme: 'horror',
+      night: true,
+      fx: 'fog',
+      shake: 0.35,
+      doorTremor: 0.65,
+      doorPresence: 0.75,
       phoneRinging: true,
       actors: [
-        { id: 'raka', pos: [980, 810], to: [1220, 810], t0: 52, t1: 64, dir: 1, h: 300, tremor: 0.3 }
+        { id: 'raka', pos: [1180, 810], to: [1040, 810], t0: 62.5, t1: 65.5, dir: -1, h: 300, tremor: 0.55 }
       ]
     },
     {
@@ -106,12 +143,12 @@ window.TL = {
       night: true,
       fx: 'fog',
       alarm: true,
-      shake: 0.7,
-      doorTremor: 0.9,
+      shake: 0.75,
+      doorTremor: 0.95,
       doorPresence: 1.0,
-      doorOpen: 0.15,
+      doorOpen: 0.16,
       actors: [
-        { id: 'raka', pos: [1200, 810], to: [880, 810], t0: 66, t1: 70, dir: -1, h: 300, tremor: 0.95, face: 'sad' }
+        { id: 'raka', pos: [1040, 810], to: [820, 810], t0: 66.0, t1: 71.0, dir: -1, h: 300, tremor: 0.95, face: 'sad' }
       ]
     }
   ],
