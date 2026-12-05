@@ -2,380 +2,502 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pukul Tiga Pagi — Film Horor Pendek</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pukul Tiga Pagi — Lemo 3D Horror</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body {
-    width: 1080px;
-    height: 1920px;
-    overflow: hidden;
-    background: #07090e;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    user-select: none;
-  }
-  #stage {
-    position: relative;
-    width: 1080px;
-    height: 1920px;
-    overflow: hidden;
-  }
-  canvas {
-    display: block;
-    width: 1080px;
-    height: 1920px;
-  }
-  #hud-top {
-    position: absolute;
-    top: 76px;
-    left: 48px;
-    right: 48px;
-    z-index: 20;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 26px;
-    border-radius: 16px;
-    background: rgba(8, 12, 20, 0.84);
-    border-left: 6px solid #f59e0b;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.25);
-    color: #f8fafc;
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-  }
-  #clock-badge {
-    color: #fbbf24;
-    font-variant-numeric: tabular-nums;
-  }
-  #sub-box {
-    position: absolute;
-    bottom: 260px;
-    left: 54px;
-    right: 54px;
-    z-index: 25;
-    padding: 28px 34px;
-    border-radius: 22px;
-    background: rgba(7, 10, 17, 0.9);
-    border: 1.5px solid rgba(251, 191, 36, 0.35);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
-    text-align: center;
-  }
-  #sub-who {
-    font-size: 20px;
-    font-weight: 800;
-    letter-spacing: 2.5px;
-    text-transform: uppercase;
-    color: #fbbf24;
-    margin-bottom: 10px;
-  }
-  #sub-line {
-    font-size: 34px;
-    font-weight: 700;
-    line-height: 1.36;
-    color: #ffffff;
-  }
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#090d18}
+canvas{display:block;width:100%;height:100%}
+#overlay{
+ position:absolute;inset:0;pointer-events:none;
+ display:flex;flex-direction:column;justify-content:space-between;
+ padding:6% 7%;font-family:'Segoe UI',Arial,sans-serif;color:#ffffff
+}
+#heading{
+ text-align:center;font-size:clamp(22px,3.4vw,46px);
+ font-weight:900;letter-spacing:1.5px;color:#fbbf24;
+ text-shadow:0 3px 10px #000,0 0 20px rgba(0,0,0,.9)
+}
+#subtitle{
+ align-self:center;text-align:center;max-width:92%;
+ padding:18px 26px;border-radius:16px;
+ background:rgba(6,9,16,.84);border:1px solid rgba(251,191,36,.35);
+ font-size:clamp(20px,3.2vw,40px);line-height:1.3;
+ font-weight:700;text-shadow:0 3px 6px #000
+}
 </style>
 </head>
 <body>
-  <div id="stage">
-    <canvas id="film-canvas" width="1080" height="1920"></canvas>
-    <div id="hud-top">
-      <span id="scene-badge">BABAK 1 · KOTA TANPA PETA</span>
-      <span id="clock-badge">00:00 / 01:15</span>
-    </div>
-    <div id="sub-box">
-      <div id="sub-who">NARATOR</div>
-      <div id="sub-line">Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun.</div>
-    </div>
-  </div>
+<div id="overlay"><div id="heading"></div><div id="subtitle"></div></div>
+<script src="timeline.js"></script>
+<script src="cues.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-  <script src="./timeline.js"></script>
-  <script src="./cues.js"></script>
-  <script>
-    (function () {
-      const W = 1080;
-      const H = 1920;
-      const DUR = (window.TL && window.TL.dur) || 75;
+const TL = window.TL || {};
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
 
-      const canvas = document.getElementById('film-canvas');
-      const ctx = canvas.getContext('2d');
-      const sceneBadge = document.getElementById('scene-badge');
-      const clockBadge = document.getElementById('clock-badge');
-      const subWho = document.getElementById('sub-who');
-      const subLine = document.getElementById('sub-line');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1a2438');
+scene.fog = new THREE.Fog('#1a2438', 16, 58);
 
-      function clamp(v, a, b) {
-        return Math.max(a, Math.min(b, v));
+const camera = new THREE.OrthographicCamera(-3.04, 3.04, 5.4, -5.4, 0.1, 100);
+camera.position.set(0, 0, 30);
+camera.lookAt(0, 0, 0);
+
+const hemiLight = new THREE.HemisphereLight('#dce7ff', '#3a2d24', 2.2);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight('#ffdfa8', 3.2);
+sunLight.position.set(-8, 12, 15);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+scene.add(sunLight);
+
+const world = new THREE.Group();
+scene.add(world);
+
+const M = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+
+function sphere(p, x, y, z, sx, sy, sz, m) {
+  const o = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), m);
+  o.position.set(x, y, z);
+  o.scale.set(sx, sy, sz);
+  o.castShadow = true;
+  o.receiveShadow = true;
+  p.add(o);
+  return o;
+}
+
+function box(p, x, y, z, sx, sy, sz, m) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
+  o.position.set(x, y, z);
+  o.castShadow = true;
+  o.receiveShadow = true;
+  p.add(o);
+  return o;
+}
+
+function limb(p, a, b, r1, r2, m) {
+  const A = new THREE.Vector3(...a);
+  const B = new THREE.Vector3(...b);
+  const d = new THREE.Vector3().subVectors(B, A);
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, d.length(), 12), m);
+  o.position.copy(A).add(B).multiplyScalar(0.5);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  o.castShadow = true;
+  p.add(o);
+  return o;
+}
+
+function pxX(x) { return (Number(x ?? 960) - 960) / 100; }
+function pxY(y) { return (540 - Number(y ?? 800)) / 100; }
+
+const sky = new THREE.Mesh(new THREE.PlaneGeometry(100, 60), M('#263552'));
+sky.position.z = -12;
+world.add(sky);
+
+const ground = box(world, 0, -5.15, -2, 100, 0.7, 2, M('#384438'));
+const hills = [];
+for (let i = 0; i < 5; i++) {
+  hills.push(sphere(world, -10 + i * 5, -4.6 - (i % 2) * 0.25, -5, 4.5, 1.5, 1.2, M('#2b3b4e')));
+}
+
+// Town buildings along horizon so day/night town scenes have rich 3D depth
+const townGroup = new THREE.Group();
+const buildingMat = M('#273347', 0.8);
+const roofMat = M('#592d1d', 0.85);
+const litWindowMat = new THREE.MeshStandardMaterial({
+  color: '#fbbf24',
+  emissive: '#d97706',
+  emissiveIntensity: 0.7,
+  roughness: 0.3
+});
+const townWindows = [];
+const bCoords = [
+  [-2.3, -3.5, -6.5, 1.2, 1.7, 1.1],
+  [-0.8, -3.4, -6.8, 1.35, 1.95, 1.1],
+  [0.85, -3.5, -6.6, 1.25, 1.65, 1.1],
+  [2.25, -3.45, -6.7, 1.2, 1.85, 1.1]
+];
+for (const [bx, by, bz, bw, bh, bd] of bCoords) {
+  box(townGroup, bx, by, bz, bw, bh, bd, buildingMat);
+  box(townGroup, bx, by + bh * 0.52, bz, bw + 0.14, 0.16, bd + 0.14, roofMat);
+  const w1 = box(townGroup, bx - bw * 0.2, by + 0.12, bz + bd * 0.52, 0.24, 0.32, 0.05, litWindowMat);
+  const w2 = box(townGroup, bx + bw * 0.2, by + 0.12, bz + bd * 0.52, 0.24, 0.32, 0.05, litWindowMat);
+  townWindows.push(w1, w2);
+}
+world.add(townGroup);
+
+// Room & haunted front door on right side of room scenes
+const roomGroup = new THREE.Group();
+const wallMat = M('#1b2436', 0.9);
+const doorFrameMat = M('#2d1c14', 0.85);
+const doorPanelMat = M('#543827', 0.75);
+const brassMat = M('#eab308', 0.35);
+const ghostMat = new THREE.MeshStandardMaterial({
+  color: '#e2e8f0',
+  emissive: '#94a3b8',
+  emissiveIntensity: 0.45,
+  transparent: true,
+  opacity: 0.65,
+  roughness: 0.6
+});
+
+box(roomGroup, 0, -0.5, -5.8, 8.2, 7.6, 0.25, wallMat);
+const doorPivot = new THREE.Group();
+doorPivot.position.set(1.45, -1.65, -5.55);
+box(roomGroup, 1.45, -1.65, -5.62, 1.52, 3.35, 0.22, doorFrameMat);
+box(doorPivot, 0, 0, 0.04, 1.32, 3.12, 0.14, doorPanelMat);
+sphere(doorPivot, -0.48, 0.05, 0.14, 0.07, 0.07, 0.07, brassMat);
+roomGroup.add(doorPivot);
+
+const doorSilhouette = new THREE.Group();
+doorSilhouette.position.set(1.45, -2.05, -5.85);
+sphere(doorSilhouette, 0, 0.55, 0, 0.34, 0.72, 0.24, ghostMat);
+sphere(doorSilhouette, 0, 1.18, 0, 0.25, 0.28, 0.25, ghostMat);
+doorSilhouette.visible = false;
+roomGroup.add(doorSilhouette);
+
+// Vintage desk & ringing telephone on left side of room
+box(roomGroup, -1.65, -3.55, -4.8, 1.35, 0.85, 0.7, M('#3b281c', 0.8));
+const phoneGroup = new THREE.Group();
+phoneGroup.position.set(-1.65, -2.98, -4.75);
+box(phoneGroup, 0, 0.12, 0, 0.42, 0.24, 0.34, M('#334155', 0.5));
+box(phoneGroup, 0, 0.28, 0, 0.48, 0.1, 0.14, M('#0f172a', 0.4));
+roomGroup.add(phoneGroup);
+roomGroup.visible = false;
+world.add(roomGroup);
+
+const sun = sphere(world, 6, 4, -7, 1.05, 1.05, 0.2, M('#ffd58a'));
+const clouds = [];
+for (let i = 0; i < 5; i++) {
+  const c = new THREE.Group();
+  for (let j = 0; j < 4; j++) sphere(c, j * 0.55, Math.sin(j) * 0.1, 0, 0.55, 0.28, 0.2, M('#9fb0c8'));
+  c.position.set(-8 + i * 4, 3.8 - (i % 2), -6);
+  world.add(c);
+  clouds.push(c);
+}
+
+const stars = new THREE.Group();
+for (let i = 0; i < 100; i++) {
+  sphere(stars, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 16, -7, 0.03, 0.03, 0.03, M('#ffffff'));
+}
+world.add(stars);
+
+const particles = new THREE.Group();
+const particleMeshes = [];
+for (let i = 0; i < 150; i++) {
+  const p = sphere(particles, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 14, -3, 0.028, 0.028, 0.028, M('#e2e8f0'));
+  p.userData = { speed: 0.3 + Math.random() * 1.5, offset: Math.random() * 10 };
+  particleMeshes.push(p);
+}
+world.add(particles);
+
+const fogLayer = new THREE.Group();
+for (let i = 0; i < 12; i++) {
+  const f = sphere(
+    fogLayer,
+    (Math.random() - 0.5) * 20,
+    (Math.random() - 0.5) * 7,
+    -1,
+    1.8,
+    0.35,
+    0.18,
+    new THREE.MeshBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.14, depthWrite: false })
+  );
+  f.userData = { speed: 0.12 + Math.random() * 0.2 };
+}
+world.add(fogLayer);
+
+function createCharacter(d) {
+  const root = new THREE.Group();
+  const rig = new THREE.Group();
+  root.add(rig);
+
+  const skin = M(d.skin || '#e8ad82');
+  const hair = M(d.hair || '#2a1d18');
+  const robe = M(d.robe || '#315b91');
+  const dark = M(d.rd || '#203c63');
+  const eye = M('#17131a');
+  const white = M('#fff9ed');
+  const mouthMat = M('#54242b');
+  const shoe = M('#28242a');
+  const body = new THREE.Group();
+  rig.add(body);
+
+  sphere(body, 0, 1.35, 0, 0.62, 0.82, 0.36, robe);
+  sphere(body, 0, 0.92, 0.01, 0.59, 0.36, 0.37, dark);
+  limb(body, [0, 1.85, 0], [0, 2.15, 0], 0.19, 0.19, skin);
+
+  const head = new THREE.Group();
+  head.position.set(0, 2.48, 0);
+  body.add(head);
+  sphere(head, 0, 0, 0, 0.58, 0.68, 0.48, skin);
+  sphere(head, 0, 0.43, -0.015, 0.60, 0.34, 0.49, hair);
+  sphere(head, -0.43, 0.22, 0.16, 0.19, 0.34, 0.24, hair);
+  sphere(head, 0.43, 0.22, 0.16, 0.19, 0.34, 0.24, hair);
+
+  const eyes = [];
+  const brows = [];
+  for (const side of [-1, 1]) {
+    const eg = new THREE.Group();
+    eg.position.set(side * 0.22, 0.08, 0.425);
+    head.add(eg);
+    sphere(eg, 0, 0, 0, 0.105, 0.14, 0.055, white);
+    sphere(eg, 0, -0.005, 0.045, 0.052, 0.075, 0.035, eye);
+    sphere(eg, 0.018, 0.025, 0.074, 0.018, 0.025, 0.012, white);
+    eyes.push(eg);
+    const brow = sphere(head, side * 0.22, 0.30, 0.43, 0.15, 0.045, 0.045, hair);
+    brows.push(brow);
+  }
+  sphere(head, 0, -0.06, 0.49, 0.075, 0.11, 0.10, skin);
+  const mouth = sphere(head, 0, -0.29, 0.438, 0.13, 0.035, 0.035, mouthMat);
+
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.53, 1.72, 0);
+    body.add(pivot);
+    limb(pivot, [0, 0, 0], [side * 0.08, -0.52, 0.02], 0.18, 0.13, robe);
+    limb(pivot, [side * 0.08, -0.52, 0.02], [side * 0.12, -0.94, 0.10], 0.13, 0.105, skin);
+    sphere(pivot, side * 0.12, -0.98, 0.10, 0.14, 0.14, 0.13, skin);
+    arms.push(pivot);
+  }
+
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.25, 0.85, 0);
+    body.add(pivot);
+    limb(pivot, [0, 0, 0], [0, -0.58, 0], 0.20, 0.15, dark);
+    limb(pivot, [0, -0.58, 0], [0, -0.88, 0.05], 0.15, 0.13, shoe);
+    sphere(pivot, 0, -0.91, 0.17, 0.20, 0.11, 0.30, shoe);
+    legs.push(pivot);
+  }
+
+  root.userData = { data: d, rig, body, head, mouth, eyes, brows, arms, legs };
+  return root;
+}
+
+const characters = {};
+for (const d of TL.cast || []) {
+  characters[d.id] = createCharacter(d);
+  world.add(characters[d.id]);
+}
+
+function sceneAt(t) {
+  return (TL.scenes || []).find(s => t >= (s.t?.[0] ?? 0) && t <= (s.t?.[1] ?? TL.dur)) || {};
+}
+
+function updateActor(ch, a, t) {
+  const u = ch.userData;
+  const start = a.pos || [960, 800];
+  const end = a.to || start;
+  let p = 0;
+  if (a.t0 !== undefined && a.t1 !== undefined && a.t1 > a.t0) {
+    p = THREE.MathUtils.clamp((t - a.t0) / (a.t1 - a.t0), 0, 1);
+  }
+
+  const jitter = (a.tremor || 0) * Math.sin(t * 28) * 0.08;
+  ch.position.set(
+    pxX(THREE.MathUtils.lerp(start[0], end[0], p)) + jitter,
+    pxY(THREE.MathUtils.lerp(start[1], end[1], p)),
+    -4.6
+  );
+  ch.scale.setScalar((a.h || 300) / 300);
+  u.rig.scale.x = a.dir ?? 1;
+
+  const moving = !!a.to && p > 0 && p < 1;
+  const phase = t * 8 + (String(a.id).length || 1);
+  u.body.position.y = Math.sin(t * 2.4) * 0.035;
+  u.body.rotation.z = Math.sin(t * 1.2) * 0.025;
+
+  if (moving) {
+    u.body.position.y += Math.abs(Math.sin(phase)) * 0.09;
+    u.legs[0].rotation.x = Math.sin(phase) * 0.65;
+    u.legs[1].rotation.x = Math.sin(phase + Math.PI) * 0.65;
+    u.arms[0].rotation.x = Math.sin(phase + Math.PI) * 0.45;
+    u.arms[1].rotation.x = Math.sin(phase) * 0.45;
+  } else {
+    u.legs.forEach(l => (l.rotation.x = 0));
+    u.arms.forEach((arm, i) => (arm.rotation.x = Math.sin(t * 1.8 + i) * 0.035));
+  }
+
+  if (a.aF !== undefined) {
+    u.arms[1].rotation.x = Math.sin(t * 2) * 0.08;
+    u.arms[1].rotation.z = -Math.min(1.2, Math.abs(a.aF) * 0.35);
+  }
+
+  u.head.rotation.y = Math.sin(t * 1.4) * 0.08;
+  u.head.rotation.z = Math.sin(t * 1.9) * 0.035;
+
+  const blink = Math.pow(Math.max(0, Math.cos(t * 2.1 + Object.keys(characters).indexOf(a.id) * 2)), 50);
+  u.eyes.forEach(e => (e.scale.y = 1 - blink * 0.92));
+
+  const face = a.expression || a.face || 'neutral';
+  u.brows.forEach((b, i) => {
+    b.rotation.z = face === 'angry' ? (i === 0 ? -0.35 : 0.35) : face === 'sad' ? (i === 0 ? 0.3 : -0.3) : 0;
+  });
+
+  const speaking = (TL.lines || []).some(l => l.who === u.data.who && t >= l.t && t <= l.max);
+  u.mouth.scale.y = speaking ? 0.035 + Math.abs(Math.sin(t * 17)) * 0.11 : 0.035;
+}
+
+function updateCamera(sc, t) {
+  const keys = TL.cam || [];
+  let cx = 960;
+  let cy = 540;
+  let zoom = 1;
+  if (keys.length) {
+    const first = keys[0];
+    const last = keys[keys.length - 1];
+    if (t <= first[0]) { cx = first[1]; cy = first[2]; zoom = first[3]; }
+    else if (t >= last[0]) { cx = last[1]; cy = last[2]; zoom = last[3]; }
+    else {
+      for (let i = 0; i < keys.length - 1; i++) {
+        const a = keys[i];
+        const b = keys[i + 1];
+        if (t >= a[0] && t <= b[0]) {
+          let p = (t - a[0]) / (b[0] - a[0]);
+          const ease = a[4] ?? 0;
+          if (ease === 1) p = p * p * (3 - 2 * p);
+          if (ease === 2) p = 1 - (1 - p) * (1 - p);
+          cx = THREE.MathUtils.lerp(a[1], b[1], p);
+          cy = THREE.MathUtils.lerp(a[2], b[2], p);
+          zoom = THREE.MathUtils.lerp(a[3], b[3], p);
+          break;
+        }
       }
+    }
+  } else if (sc.cam) {
+    [cx, cy, zoom] = sc.cam;
+  }
 
-      function lerp(a, b, t) {
-        return a + (b - a) * clamp(t, 0, 1);
-      }
+  const shake = (sc.shake || 0) * 0.09;
+  const aspect = innerWidth / innerHeight;
+  const vh = 10.8 / Math.max(zoom, 0.1);
+  const vw = vh * aspect;
+  camera.left = -vw / 2;
+  camera.right = vw / 2;
+  camera.top = vh / 2;
+  camera.bottom = -vh / 2;
+  camera.position.x = pxX(cx) + Math.sin(t * 35) * shake;
+  camera.position.y = pxY(cy) + Math.cos(t * 41) * shake;
+  camera.updateProjectionMatrix();
+}
 
-      function fmtTime(sec) {
-        const s = Math.max(0, Math.min(DUR, Math.floor(sec)));
-        const m = String(Math.floor(s / 60)).padStart(2, '0');
-        const r = String(s % 60).padStart(2, '0');
-        const tm = String(Math.floor(DUR / 60)).padStart(2, '0');
-        const tr = String(DUR % 60).padStart(2, '0');
-        return `${m}:${r} / ${tm}:${tr}`;
-      }
+function updateEnvironment(sc, t) {
+  const night = !!sc.night;
+  const isRoom = sc.set === 'room';
+  const theme = sc.theme || TL.theme || 'horror';
 
-      function drawTownAndStreet(t, duskFactor) {
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, 1180);
-        if (duskFactor < 0.5) {
-          const k = duskFactor * 2;
-          skyGrad.addColorStop(0, k < 0.5 ? '#2b4c7e' : '#192238');
-          skyGrad.addColorStop(0.55, k < 0.5 ? '#7aa3cc' : '#333a54');
-          skyGrad.addColorStop(1, k < 0.5 ? '#d8c3a5' : '#1b1e2b');
-        } else {
-          const k = (duskFactor - 0.5) * 2;
-          skyGrad.addColorStop(0, '#070911');
-          skyGrad.addColorStop(0.55, k < 0.5 ? '#161b2c' : '#0b0e17');
-          skyGrad.addColorStop(1, '#090c14');
-        }
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, W, H);
+  let bg = night ? '#0d1324' : '#35496b';
+  if (theme === 'horror' && !night) bg = '#27364f';
+  if (isRoom) bg = night ? '#090d18' : '#1b2436';
 
-        const orbY = lerp(290, 220, duskFactor);
-        ctx.fillStyle = duskFactor < 0.5 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(203, 213, 225, 0.45)';
-        ctx.beginPath();
-        ctx.arc(820, orbY, 58, 0, Math.PI * 2);
-        ctx.fill();
+  scene.background.set(bg);
+  scene.fog.color.set(bg);
+  scene.fog.near = sc.fx === 'fog' ? 5 : 16;
+  scene.fog.far = sc.fx === 'fog' ? 28 : 58;
 
-        const horizonY = 1040;
-        ctx.fillStyle = duskFactor < 0.5 ? '#26384d' : '#0c111d';
-        ctx.beginPath();
-        ctx.moveTo(0, horizonY);
-        ctx.lineTo(240, horizonY - 70);
-        ctx.lineTo(560, horizonY - 35);
-        ctx.lineTo(860, horizonY - 85);
-        ctx.lineTo(1080, horizonY - 45);
-        ctx.lineTo(1080, horizonY + 120);
-        ctx.lineTo(0, horizonY + 120);
-        ctx.closePath();
-        ctx.fill();
+  sky.material.color.set(bg);
+  sun.visible = !isRoom && !night && sc.sun !== false;
+  sun.scale.setScalar((sc.sunR || 84) / 84);
+  stars.visible = !isRoom && (night || sc.fx === 'stars');
 
-        const shops = [
-          { x: 60, w: 230, h: 250, lit: duskFactor > 0.35 },
-          { x: 315, w: 250, h: 285, lit: duskFactor > 0.25 },
-          { x: 590, w: 215, h: 235, lit: duskFactor > 0.45 },
-          { x: 830, w: 200, h: 270, lit: duskFactor > 0.3 }
-        ];
+  townGroup.visible = !isRoom;
+  roomGroup.visible = isRoom;
 
-        for (const s of shops) {
-          const topY = horizonY - s.h;
-          ctx.fillStyle = duskFactor < 0.5 ? '#334155' : '#111827';
-          ctx.fillRect(s.x, topY, s.w, s.h);
+  townWindows.forEach((w, idx) => {
+    const lit = night || (idx % 2 === 0);
+    w.material.emissiveIntensity = lit ? 0.85 : 0.15;
+  });
 
-          ctx.fillStyle = duskFactor < 0.5 ? '#9a3412' : '#3f1d18';
-          ctx.fillRect(s.x - 8, topY + 95, s.w + 16, 26);
+  if (isRoom) {
+    doorPivot.rotation.y = (sc.doorOpen || 0) * 0.45 + Math.sin(t * 36) * (sc.doorTremor || 0) * 0.05;
+    doorSilhouette.visible = (sc.doorPresence || 0) > 0.1;
+    doorSilhouette.position.x = 1.45 + Math.sin(t * 25) * 0.06 * (sc.doorPresence || 0);
+    phoneGroup.rotation.z = sc.phoneRinging ? Math.sin(t * 32) * 0.18 : 0;
+    sunLight.color.set(sc.alarm ? '#fca5a5' : '#ffdfa8');
+  } else {
+    sunLight.color.set('#ffdfa8');
+  }
 
-          ctx.fillStyle = s.lit ? 'rgba(251, 191, 36, 0.55)' : 'rgba(148, 163, 184, 0.22)';
-          ctx.fillRect(s.x + 26, topY + 135, s.w - 52, 72);
-        }
+  if (sc.hill1) hills[0].material.color.set(sc.hill1);
+  if (sc.hill2 && hills[1]) hills[1].material.color.set(sc.hill2);
+  ground.material.color.set(sc.ground || (isRoom ? '#1e2433' : '#384438'));
 
-        const roadGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-        roadGrad.addColorStop(0, duskFactor < 0.5 ? '#475569' : '#141926');
-        roadGrad.addColorStop(1, duskFactor < 0.5 ? '#1e293b' : '#06080e');
-        ctx.fillStyle = roadGrad;
-        ctx.fillRect(0, horizonY, W, H - horizonY);
+  clouds.forEach(c => (c.visible = !isRoom && !night));
+  fogLayer.visible = sc.fx === 'fog';
+  particles.visible = ['snow', 'dust'].includes(sc.fx);
 
-        ctx.strokeStyle = duskFactor < 0.5 ? 'rgba(250, 204, 21, 0.65)' : 'rgba(148, 163, 184, 0.22)';
-        ctx.lineWidth = 8;
-        ctx.setLineDash([42, 36]);
-        ctx.beginPath();
-        ctx.moveTo(W / 2, horizonY + 20);
-        ctx.lineTo(W / 2, H);
-        ctx.stroke();
-        ctx.setLineDash([]);
+  particleMeshes.forEach((p, i) => {
+    const speed = p.userData.speed;
+    p.position.y -= speed * 0.018;
+    p.position.x += Math.sin(t + i) * 0.002;
+    if (p.position.y < -7) p.position.y = 7;
+    p.material.color.set(sc.fx === 'snow' ? '#ffffff' : '#c9ad86');
+  });
 
-        const figX = 540 + Math.sin(t * 0.8) * 18;
-        const figY = horizonY - 12;
-        ctx.fillStyle = duskFactor < 0.5 ? 'rgba(15, 23, 42, 0.65)' : 'rgba(226, 232, 240, 0.16)';
-        ctx.fillRect(figX - 8, figY - 46, 16, 36);
-        ctx.beginPath();
-        ctx.arc(figX, figY - 56, 9, 0, Math.PI * 2);
-        ctx.fill();
-      }
+  fogLayer.children.forEach((f, i) => {
+    f.position.x += Math.sin(t * 0.2 + i) * 0.001;
+  });
 
-      function drawRoomAndDoor(t, st) {
-        const nightFactor = clamp(st.nightFactor || 0.7, 0, 1);
-        const alarmFactor = clamp(st.alarmFactor || 0, 0, 1);
-        const doorShake = Math.sin(t * 42) * clamp(st.doorTremor || 0, 0, 1) * 9;
+  clouds.forEach((c, i) => {
+    c.position.x += Math.sin(t * 0.15 + i) * 0.0008;
+  });
+}
 
-        const wallGrad = ctx.createLinearGradient(0, 0, 0, 1320);
-        wallGrad.addColorStop(0, nightFactor > 0.5 ? '#0e1422' : '#283146');
-        wallGrad.addColorStop(1, nightFactor > 0.5 ? '#070a12' : '#151b29');
-        ctx.fillStyle = wallGrad;
-        ctx.fillRect(0, 0, W, 1320);
+function updateText(sc, t) {
+  document.getElementById('heading').textContent = sc.title || '';
+  const line = (TL.lines || []).find(l => t >= l.t && t <= l.max);
+  const subEl = document.getElementById('subtitle');
+  const txt = line?.text || sc.subtitle || '';
+  subEl.textContent = txt;
+  subEl.style.display = txt ? 'block' : 'none';
+}
 
-        const floorGrad = ctx.createLinearGradient(0, 1280, 0, H);
-        floorGrad.addColorStop(0, '#181c28');
-        floorGrad.addColorStop(1, '#05070c');
-        ctx.fillStyle = floorGrad;
-        ctx.fillRect(0, 1280, W, H - 1280);
+function render(t) {
+  const sc = sceneAt(t);
+  updateEnvironment(sc, t);
 
-        const doorX = 560 + doorShake;
-        const doorY = 470;
-        const doorW = 370;
-        const doorH = 825;
+  const active = new Set();
+  for (const a of sc.actors || []) {
+    const ch = characters[a.id];
+    if (!ch) continue;
+    active.add(a.id);
+    ch.visible = true;
+    updateActor(ch, a, t);
+  }
+  Object.entries(characters).forEach(([id, ch]) => {
+    if (!active.has(id)) ch.visible = false;
+  });
 
-        ctx.fillStyle = '#33241c';
-        ctx.fillRect(doorX - 24, doorY - 24, doorW + 48, doorH + 24);
+  updateCamera(sc, t);
+  updateText(sc, t);
+  sun.position.x = sc.sunX !== undefined ? pxX(sc.sunX) : 6;
+  sun.position.y = sc.sunY !== undefined ? pxY(sc.sunY) : 4;
+  renderer.render(scene, camera);
+}
 
-        ctx.fillStyle = '#4c3526';
-        ctx.fillRect(doorX, doorY, doorW, doorH);
+window.DUR = Number(TL.dur) || 75;
+window.EV = TL.ev || [];
+window.READY = true;
+window.render = render;
 
-        ctx.strokeStyle = '#241710';
-        ctx.lineWidth = 6;
-        ctx.strokeRect(doorX + 34, doorY + 42, doorW - 68, 310);
-        ctx.strokeRect(doorX + 34, doorY + 395, doorW - 68, 340);
-
-        ctx.fillStyle = '#eab308';
-        ctx.beginPath();
-        ctx.arc(doorX + 46, doorY + 435, 13, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (st.doorPresence > 0.05) {
-          const g = ctx.createRadialGradient(
-            doorX + doorW * 0.45,
-            doorY + doorH * 0.56,
-            12,
-            doorX + doorW * 0.45,
-            doorY + doorH * 0.56,
-            240
-          );
-          g.addColorStop(0, `rgba(248, 250, 252, ${0.28 * st.doorPresence})`);
-          g.addColorStop(1, 'rgba(15, 23, 42, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(doorX - 90, doorY + 80, doorW + 180, doorH - 80);
-
-          const silX = doorX + doorW * 0.48 + Math.sin(t * 28) * 5 * st.doorPresence;
-          const silY = doorY + 470;
-          ctx.fillStyle = `rgba(226, 232, 240, ${0.22 + 0.35 * st.doorPresence})`;
-          ctx.fillRect(silX - 38, silY, 76, 260);
-          ctx.beginPath();
-          ctx.arc(silX, silY - 36, 32, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        if (st.showIbuSari) {
-          const sariX = 245;
-          const sariY = 955;
-          ctx.fillStyle = '#7c2d12';
-          ctx.fillRect(sariX - 46, sariY, 92, 260);
-          ctx.fillStyle = '#e2c7b3';
-          ctx.beginPath();
-          ctx.arc(sariX, sariY - 38, 34, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#1e1b2e';
-          ctx.beginPath();
-          ctx.arc(sariX, sariY - 46, 35, Math.PI, Math.PI * 2);
-          ctx.fill();
-        }
-
-        const rakaX = clamp(st.rakaX || 395, 140, 620);
-        const rakaY = 945 + Math.sin(t * 14) * (st.rakaTremor || 0) * 5;
-        ctx.fillStyle = '#1d4ed8';
-        ctx.fillRect(rakaX - 48, rakaY, 96, 275);
-        ctx.fillStyle = '#e7cbb6';
-        ctx.beginPath();
-        ctx.arc(rakaX, rakaY - 40, 35, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(rakaX, rakaY - 48, 36, Math.PI, Math.PI * 2);
-        ctx.fill();
-
-        const telX = 150;
-        const telY = 1095;
-        const ringPulse = st.phoneRinging ? (0.5 + 0.5 * Math.sin(t * 26)) : 0;
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(telX - 55, telY + 70, 110, 120);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(telX - 34, telY + 34, 68, 38);
-        ctx.fillRect(telX - 44, telY + 18, 88, 16);
-
-        if (ringPulse > 0.1) {
-          ctx.strokeStyle = `rgba(251, 191, 36, ${0.85 * ringPulse})`;
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.arc(telX, telY + 25, 58 + ringPulse * 22, -Math.PI * 0.85, -Math.PI * 0.15);
-          ctx.stroke();
-        }
-
-        if (alarmFactor > 0.01) {
-          const pulse = 0.55 + 0.45 * Math.sin(t * 11);
-          ctx.fillStyle = `rgba(220, 38, 38, ${0.18 * alarmFactor * pulse})`;
-          ctx.fillRect(0, 0, W, H);
-        }
-      }
-
-      window.render = function (t) {
-        const ct = clamp(Number(t) || 0, 0, DUR);
-        const st = (window.TL && typeof window.TL.getState === 'function')
-          ? window.TL.getState(ct)
-          : {
-              badge: 'BABAK 1 · KOTA TANPA PETA',
-              who: 'NARATOR',
-              line: 'Ada sebuah kota kecil yang tidak pernah muncul di peta mana pun.',
-              mode: 'town',
-              duskFactor: 0.0,
-              nightFactor: 0.7,
-              alarmFactor: 0.0,
-              doorTremor: 0.0,
-              doorPresence: 0.0,
-              showIbuSari: false,
-              rakaX: 395,
-              rakaTremor: 0.0,
-              phoneRinging: false,
-              cameraShake: 0.0,
-              zoom: 1.0,
-              blackout: 0.0
-            };
-
-        sceneBadge.textContent = st.badge;
-        clockBadge.textContent = fmtTime(ct);
-        subWho.textContent = st.who;
-        subLine.textContent = st.line;
-
-        const shakeMag = clamp(st.cameraShake || 0, 0, 1) * 14;
-        const shakeX = Math.sin(t * 37) * shakeMag;
-        const shakeY = Math.cos(t * 43) * shakeMag;
-        const zoom = st.zoom || 1.0;
-
-        ctx.save();
-        ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
-        ctx.scale(zoom, zoom);
-        ctx.translate(-W / 2, -H / 2);
-
-        if (st.mode === 'town') {
-          drawTownAndStreet(ct, st.duskFactor || 0);
-        } else {
-          drawRoomAndDoor(ct, st);
-        }
-
-        const vig = ctx.createRadialGradient(W / 2, H * 0.46, W * 0.25, W / 2, H * 0.5, W * 0.85);
-        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        vig.addColorStop(1, 'rgba(2, 4, 9, 0.72)');
-        ctx.fillStyle = vig;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.restore();
-
-        const bo = clamp(st.blackout || 0, 0, 1);
-        if (bo > 0.01) {
-          ctx.fillStyle = `rgba(3, 5, 10, ${bo})`;
-          ctx.fillRect(0, 0, W, H);
-        }
-      };
-
-      window.DUR = DUR;
-      window.READY = true;
-      window.render(0);
-    })();
-  </script>
+window.addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  render(0);
+});
+render(0);
+</script>
 </body>
 </html>
