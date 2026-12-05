@@ -122,7 +122,7 @@
         return `${m}:${r} / ${tm}:${tr}`;
       }
 
-      function drawTownAndStreet(t, duskFactor, shakeX, shakeY, zoom) {
+      function drawTownAndStreet(t, duskFactor) {
         const skyGrad = ctx.createLinearGradient(0, 0, 0, 1180);
         if (duskFactor < 0.5) {
           const k = duskFactor * 2;
@@ -138,14 +138,12 @@
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, W, H);
 
-        // Sun / Moon orb
         const orbY = lerp(290, 220, duskFactor);
         ctx.fillStyle = duskFactor < 0.5 ? 'rgba(254, 240, 138, 0.78)' : 'rgba(203, 213, 225, 0.45)';
         ctx.beginPath();
         ctx.arc(820, orbY, 58, 0, Math.PI * 2);
         ctx.fill();
 
-        // Distant hills & town buildings along horizon
         const horizonY = 1040;
         ctx.fillStyle = duskFactor < 0.5 ? '#26384d' : '#0c111d';
         ctx.beginPath();
@@ -171,7 +169,6 @@
           ctx.fillStyle = duskFactor < 0.5 ? '#334155' : '#111827';
           ctx.fillRect(s.x, topY, s.w, s.h);
 
-          // Shop canopy & warm window glow
           ctx.fillStyle = duskFactor < 0.5 ? '#9a3412' : '#3f1d18';
           ctx.fillRect(s.x - 8, topY + 95, s.w + 16, 26);
 
@@ -179,14 +176,12 @@
           ctx.fillRect(s.x + 26, topY + 135, s.w - 52, 72);
         }
 
-        // Road & sidewalk perspective
         const roadGrad = ctx.createLinearGradient(0, horizonY, 0, H);
         roadGrad.addColorStop(0, duskFactor < 0.5 ? '#475569' : '#141926');
         roadGrad.addColorStop(1, duskFactor < 0.5 ? '#1e293b' : '#06080e');
         ctx.fillStyle = roadGrad;
         ctx.fillRect(0, horizonY, W, H - horizonY);
 
-        // Center dashed road line
         ctx.strokeStyle = duskFactor < 0.5 ? 'rgba(250, 204, 21, 0.65)' : 'rgba(148, 163, 184, 0.22)';
         ctx.lineWidth = 8;
         ctx.setLineDash([42, 36]);
@@ -196,7 +191,6 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Distant silhouette figure in town (subtle, eerie)
         const figX = 540 + Math.sin(t * 0.8) * 18;
         const figY = horizonY - 12;
         ctx.fillStyle = duskFactor < 0.5 ? 'rgba(15, 23, 42, 0.65)' : 'rgba(226, 232, 240, 0.16)';
@@ -206,12 +200,11 @@
         ctx.fill();
       }
 
-      function drawRoomAndDoor(t, st, shakeX, shakeY) {
+      function drawRoomAndDoor(t, st) {
         const nightFactor = clamp(st.nightFactor || 0.7, 0, 1);
         const alarmFactor = clamp(st.alarmFactor || 0, 0, 1);
         const doorShake = Math.sin(t * 42) * clamp(st.doorTremor || 0, 0, 1) * 9;
 
-        // Room wall & floor
         const wallGrad = ctx.createLinearGradient(0, 0, 0, 1320);
         wallGrad.addColorStop(0, nightFactor > 0.5 ? '#0e1422' : '#283146');
         wallGrad.addColorStop(1, nightFactor > 0.5 ? '#070a12' : '#151b29');
@@ -224,7 +217,6 @@
         ctx.fillStyle = floorGrad;
         ctx.fillRect(0, 1280, W, H - 1280);
 
-        // Front door frame & door panel on right-center
         const doorX = 560 + doorShake;
         const doorY = 470;
         const doorW = 370;
@@ -236,7 +228,6 @@
         ctx.fillStyle = '#4c3526';
         ctx.fillRect(doorX, doorY, doorW, doorH);
 
-        // Door panels & handle
         ctx.strokeStyle = '#241710';
         ctx.lineWidth = 6;
         ctx.strokeRect(doorX + 34, doorY + 42, doorW - 68, 310);
@@ -247,7 +238,6 @@
         ctx.arc(doorX + 46, doorY + 435, 13, 0, Math.PI * 2);
         ctx.fill();
 
-        // Eerie crack / gap glow or silhouette hint around door when breach escalates
         if (st.doorPresence > 0.05) {
           const g = ctx.createRadialGradient(
             doorX + doorW * 0.45,
@@ -262,7 +252,6 @@
           ctx.fillStyle = g;
           ctx.fillRect(doorX - 90, doorY + 80, doorW + 180, doorH - 80);
 
-          // Silhouette figure behind/at threshold
           const silX = doorX + doorW * 0.48 + Math.sin(t * 28) * 5 * st.doorPresence;
           const silY = doorY + 470;
           ctx.fillStyle = `rgba(226, 232, 240, ${0.22 + 0.35 * st.doorPresence})`;
@@ -272,7 +261,6 @@
           ctx.fill();
         }
 
-        // Ibu Sari & Raka stylized characters on left side of room
         if (st.showIbuSari) {
           const sariX = 245;
           const sariY = 955;
@@ -301,7 +289,6 @@
         ctx.arc(rakaX, rakaY - 48, 36, Math.PI, Math.PI * 2);
         ctx.fill();
 
-        // Telephone on small side table
         const telX = 150;
         const telY = 1095;
         const ringPulse = st.phoneRinging ? (0.5 + 0.5 * Math.sin(t * 26)) : 0;
@@ -319,7 +306,6 @@
           ctx.stroke();
         }
 
-        // Red / amber dread wash during breach
         if (alarmFactor > 0.01) {
           const pulse = 0.55 + 0.45 * Math.sin(t * 11);
           ctx.fillStyle = `rgba(220, 38, 38, ${0.18 * alarmFactor * pulse})`;
@@ -366,12 +352,11 @@
         ctx.translate(-W / 2, -H / 2);
 
         if (st.mode === 'town') {
-          drawTownAndStreet(ct, st.duskFactor || 0, shakeX, shakeY, zoom);
+          drawTownAndStreet(ct, st.duskFactor || 0);
         } else {
-          drawRoomAndDoor(ct, st, shakeX, shakeY);
+          drawRoomAndDoor(ct, st);
         }
 
-        // Edge vignette
         const vig = ctx.createRadialGradient(W / 2, H * 0.46, W * 0.25, W / 2, H * 0.5, W * 0.85);
         vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
         vig.addColorStop(1, 'rgba(2, 4, 9, 0.72)');
