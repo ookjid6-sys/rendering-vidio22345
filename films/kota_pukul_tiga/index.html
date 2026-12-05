@@ -40,7 +40,7 @@ renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.28;
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
@@ -64,7 +64,7 @@ scene.add(sunLight);
 const world = new THREE.Group();
 scene.add(world);
 
-const M = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+const M = (c, r = 0.85, m = 0.0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 
 function sphere(p, x, y, z, sx, sy, sz, m) {
   const o = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), m);
@@ -110,38 +110,77 @@ for (let i = 0; i < 5; i++) {
   hills.push(sphere(world, -10 + i * 5, -4.6 - (i % 2) * 0.25, -5, 4.5, 1.5, 1.2, M('#2b3b4e')));
 }
 
-// Town buildings along horizon so day/night town scenes have rich 3D depth
+// Detailed town set: sidewalk, road markings, street lamps, shops, awnings, trees, and lit windows
 const townGroup = new THREE.Group();
-const buildingMat = M('#273347', 0.8);
+const buildingMat = M('#273347', 0.82);
+const shopWallAltMat = M('#313a4e', 0.82);
 const roofMat = M('#592d1d', 0.85);
+const awningMat = M('#7c2d12', 0.85);
+const sidewalkMat = M('#475569', 0.9);
+const roadMat = M('#1e293b', 0.92);
+const poleMat = M('#334155', 0.5, 0.4);
+const foliageMat = M('#2f4f3c', 0.88);
+const trunkMat = M('#4a3222', 0.9);
 const litWindowMat = new THREE.MeshStandardMaterial({
   color: '#fbbf24',
   emissive: '#d97706',
-  emissiveIntensity: 0.7,
+  emissiveIntensity: 0.8,
   roughness: 0.3
 });
+const lampBulbMat = new THREE.MeshStandardMaterial({
+  color: '#fef08a',
+  emissive: '#f59e0b',
+  emissiveIntensity: 0.95,
+  roughness: 0.2
+});
+
+box(townGroup, 0, -4.72, -5.2, 18, 0.22, 1.8, sidewalkMat);
+box(townGroup, 0, -4.88, -3.5, 18, 0.16, 2.2, roadMat);
+for (let rx = -4.5; rx <= 4.5; rx += 1.5) {
+  box(townGroup, rx, -4.79, -3.5, 0.55, 0.04, 0.08, M('#cbd5e1', 0.7));
+}
+
 const townWindows = [];
+const lampBulbs = [];
 const bCoords = [
-  [-2.3, -3.5, -6.5, 1.2, 1.7, 1.1],
-  [-0.8, -3.4, -6.8, 1.35, 1.95, 1.1],
-  [0.85, -3.5, -6.6, 1.25, 1.65, 1.1],
-  [2.25, -3.45, -6.7, 1.2, 1.85, 1.1]
+  [-2.35, -3.45, -6.5, 1.22, 1.75, 1.1, buildingMat],
+  [-0.85, -3.35, -6.8, 1.38, 2.0, 1.1, shopWallAltMat],
+  [0.85, -3.45, -6.6, 1.28, 1.7, 1.1, buildingMat],
+  [2.3, -3.4, -6.7, 1.25, 1.9, 1.1, shopWallAltMat]
 ];
-for (const [bx, by, bz, bw, bh, bd] of bCoords) {
-  box(townGroup, bx, by, bz, bw, bh, bd, buildingMat);
-  box(townGroup, bx, by + bh * 0.52, bz, bw + 0.14, 0.16, bd + 0.14, roofMat);
-  const w1 = box(townGroup, bx - bw * 0.2, by + 0.12, bz + bd * 0.52, 0.24, 0.32, 0.05, litWindowMat);
-  const w2 = box(townGroup, bx + bw * 0.2, by + 0.12, bz + bd * 0.52, 0.24, 0.32, 0.05, litWindowMat);
-  townWindows.push(w1, w2);
+for (const [bx, by, bz, bw, bh, bd, wMat] of bCoords) {
+  box(townGroup, bx, by, bz, bw, bh, bd, wMat);
+  box(townGroup, bx, by + bh * 0.53, bz, bw + 0.16, 0.18, bd + 0.16, roofMat);
+  box(townGroup, bx, by + 0.42, bz + bd * 0.54, bw * 0.85, 0.14, 0.28, awningMat);
+  const w1 = box(townGroup, bx - bw * 0.22, by + 0.05, bz + bd * 0.52, 0.24, 0.34, 0.05, litWindowMat);
+  const w2 = box(townGroup, bx + bw * 0.22, by + 0.05, bz + bd * 0.52, 0.24, 0.34, 0.05, litWindowMat);
+  const w3 = box(townGroup, bx, by - 0.45, bz + bd * 0.52, 0.42, 0.36, 0.05, litWindowMat);
+  townWindows.push(w1, w2, w3);
+}
+
+for (const lx of [-1.65, 1.65]) {
+  limb(townGroup, [lx, -4.65, -5.3], [lx, -2.55, -5.3], 0.06, 0.045, poleMat);
+  box(townGroup, lx + 0.18, -2.52, -5.3, 0.42, 0.06, 0.08, poleMat);
+  const bulb = sphere(townGroup, lx + 0.34, -2.6, -5.3, 0.11, 0.08, 0.11, lampBulbMat);
+  lampBulbs.push(bulb);
+}
+
+for (const tx of [-3.05, 0.05, 3.05]) {
+  limb(townGroup, [tx, -4.65, -5.5], [tx, -3.7, -5.5], 0.09, 0.06, trunkMat);
+  sphere(townGroup, tx, -3.45, -5.5, 0.46, 0.52, 0.42, foliageMat);
+  sphere(townGroup, tx - 0.18, -3.6, -5.4, 0.32, 0.34, 0.32, foliageMat);
+  sphere(townGroup, tx + 0.18, -3.55, -5.4, 0.34, 0.36, 0.32, foliageMat);
 }
 world.add(townGroup);
 
-// Room & haunted front door on right side of room scenes
+// Detailed room set: walls, baseboard, framed wall clock, window, door frame, panels, handle, desk, and rotary phone
 const roomGroup = new THREE.Group();
 const wallMat = M('#1b2436', 0.9);
+const trimMat = M('#2a354b', 0.85);
 const doorFrameMat = M('#2d1c14', 0.85);
 const doorPanelMat = M('#543827', 0.75);
-const brassMat = M('#eab308', 0.35);
+const doorInsetMat = M('#3e281b', 0.82);
+const brassMat = M('#eab308', 0.35, 0.5);
 const ghostMat = new THREE.MeshStandardMaterial({
   color: '#e2e8f0',
   emissive: '#94a3b8',
@@ -151,27 +190,49 @@ const ghostMat = new THREE.MeshStandardMaterial({
   roughness: 0.6
 });
 
-box(roomGroup, 0, -0.5, -5.8, 8.2, 7.6, 0.25, wallMat);
+box(roomGroup, 0, -0.5, -5.8, 8.6, 7.8, 0.25, wallMat);
+box(roomGroup, 0, -4.25, -5.65, 8.6, 0.22, 0.12, trimMat);
+
+// Framed wall picture & clock
+box(roomGroup, -0.25, -1.35, -5.64, 1.05, 0.82, 0.08, trimMat);
+box(roomGroup, -0.25, -1.35, -5.59, 0.88, 0.65, 0.04, M('#28384e', 0.75));
+const clockGroup = new THREE.Group();
+clockGroup.position.set(0.35, -0.35, -5.62);
+sphere(clockGroup, 0, 0, 0, 0.28, 0.28, 0.06, trimMat);
+sphere(clockGroup, 0, 0, 0.03, 0.23, 0.23, 0.04, M('#f8fafc', 0.4));
+box(clockGroup, 0, 0.06, 0.06, 0.025, 0.12, 0.02, M('#0f172a', 0.5));
+box(clockGroup, 0.05, 0, 0.06, 0.09, 0.025, 0.02, M('#0f172a', 0.5));
+roomGroup.add(clockGroup);
+
+// Haunted front door with top/bottom panels, keyhole, and brass handle
 const doorPivot = new THREE.Group();
 doorPivot.position.set(1.45, -1.65, -5.55);
-box(roomGroup, 1.45, -1.65, -5.62, 1.52, 3.35, 0.22, doorFrameMat);
+box(roomGroup, 1.45, -1.65, -5.62, 1.56, 3.38, 0.22, doorFrameMat);
 box(doorPivot, 0, 0, 0.04, 1.32, 3.12, 0.14, doorPanelMat);
-sphere(doorPivot, -0.48, 0.05, 0.14, 0.07, 0.07, 0.07, brassMat);
+box(doorPivot, 0, 0.72, 0.11, 0.92, 1.15, 0.04, doorInsetMat);
+box(doorPivot, 0, -0.72, 0.11, 0.92, 1.15, 0.04, doorInsetMat);
+sphere(doorPivot, -0.48, 0.04, 0.14, 0.075, 0.075, 0.075, brassMat);
+box(doorPivot, -0.48, -0.04, 0.16, 0.03, 0.14, 0.04, brassMat);
 roomGroup.add(doorPivot);
 
 const doorSilhouette = new THREE.Group();
 doorSilhouette.position.set(1.45, -2.05, -5.85);
 sphere(doorSilhouette, 0, 0.55, 0, 0.34, 0.72, 0.24, ghostMat);
 sphere(doorSilhouette, 0, 1.18, 0, 0.25, 0.28, 0.25, ghostMat);
+sphere(doorSilhouette, -0.08, 1.22, 0.21, 0.04, 0.05, 0.03, M('#0f172a', 0.2));
+sphere(doorSilhouette, 0.08, 1.22, 0.21, 0.04, 0.05, 0.03, M('#0f172a', 0.2));
 doorSilhouette.visible = false;
 roomGroup.add(doorSilhouette);
 
-// Vintage desk & ringing telephone on left side of room
-box(roomGroup, -1.65, -3.55, -4.8, 1.35, 0.85, 0.7, M('#3b281c', 0.8));
+// Vintage desk, lamp, and ringing telephone on left side of room
+box(roomGroup, -1.65, -3.55, -4.8, 1.4, 0.85, 0.72, M('#3b281c', 0.8));
+box(roomGroup, -1.65, -3.1, -4.8, 1.48, 0.08, 0.78, M('#4d3424', 0.75));
 const phoneGroup = new THREE.Group();
 phoneGroup.position.set(-1.65, -2.98, -4.75);
 box(phoneGroup, 0, 0.12, 0, 0.42, 0.24, 0.34, M('#334155', 0.5));
 box(phoneGroup, 0, 0.28, 0, 0.48, 0.1, 0.14, M('#0f172a', 0.4));
+sphere(phoneGroup, -0.14, 0.28, 0.02, 0.09, 0.07, 0.09, M('#1e293b', 0.4));
+sphere(phoneGroup, 0.14, 0.28, 0.02, 0.09, 0.07, 0.09, M('#1e293b', 0.4));
 roomGroup.add(phoneGroup);
 roomGroup.visible = false;
 world.add(roomGroup);
@@ -419,6 +480,11 @@ function updateEnvironment(sc, t) {
   townWindows.forEach((w, idx) => {
     const lit = night || (idx % 2 === 0);
     w.material.emissiveIntensity = lit ? 0.85 : 0.15;
+  });
+
+  lampBulbs.forEach((b, idx) => {
+    const flicker = night ? (0.75 + 0.25 * Math.sin(t * 19 + idx)) : 0.25;
+    b.material.emissiveIntensity = flicker;
   });
 
   if (isRoom) {
