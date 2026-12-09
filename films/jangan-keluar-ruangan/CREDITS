@@ -1,0 +1,4 @@
+Voice: narasi buatan user (Google AI Studio), vo/narasi.wav.
+Music and sound effects: original, synthesized with numpy/scipy in tools.py (no third-party samples).
+Pictures: 3D cartoon scene built in code with three.js (MIT).
+Story: Jangan Keluar Dari Ruangan Itu (fiksi horor).
