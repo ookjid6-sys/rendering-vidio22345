@@ -152,7 +152,6 @@ function createCharacter(d){
 
  if(d.beard)sphere(head,0,-.48,.18,.40,.22,.34,M(d.beard));
 
- // Helmets
  if(d.helm){
   const metal=M('#777e8d',.35),gold=M('#c6a75b',.4);
   sphere(head,0,.48,0,.63,.30,.50,metal);
@@ -199,15 +198,12 @@ function createCharacter(d){
   box(body,-.48,1.18,-.20,.38,.48,.28,bag);
   limb(body,[-.55,1.55,.03],[.25,1.65,.03],.035,.035,M('#44372e'));
  }
-
- // Staff
  if(d.staff){
   const wood=M('#795331');
   limb(body,[.78,.45,.2],[.78,2.7,.2],.065,.065,wood);
   sphere(body,.78,2.78,.2,.16,.16,.16,M('#d6c17a',.3));
  }
 
- // Weapon
  const weapon=d.weapon;
  if(weapon){
   const sword=new THREE.Group();
@@ -237,49 +233,79 @@ function sceneAt(t){
 
 function updateActor(ch,a,t){
  const u=ch.userData;
- const start=a.pos||[960,800],end=a.to||start;
- let p=0;
- if(a.t0!==undefined&&a.t1!==undefined&&a.t1>a.t0)
-  p=THREE.MathUtils.clamp((t-a.t0)/(a.t1-a.t0),0,1);
+ const start=a.pos||[960,800];
+ const end=a.to||start;
 
- ch.position.set(pxX(THREE.MathUtils.lerp(start[0],end[0],p)),pxY(THREE.MathUtils.lerp(start[1],end[1],p)),0);
+ let raw=0;
+ if(a.t0!==undefined&&a.t1!==undefined&&a.t1>a.t0){
+  raw=THREE.MathUtils.clamp((t-a.t0)/(a.t1-a.t0),0,1);
+ }
+
+ // Smooth acceleration and deceleration for travel.
+ const p=raw*raw*(3-2*raw);
+ ch.position.set(
+  pxX(THREE.MathUtils.lerp(start[0],end[0],p)),
+  pxY(THREE.MathUtils.lerp(start[1],end[1],p)),
+  0
+ );
  ch.scale.setScalar((a.h||300)/300);
  u.rig.scale.x=a.dir??1;
 
- const moving=!!a.to&&p>0&&p<1;
- const phase=t*8+(String(a.id).length||1);
- u.body.position.y=Math.sin(t*2.4)*.035;
- u.body.rotation.z=Math.sin(t*1.2)*.025;
+ const dx=end[0]-start[0];
+ const distance=Math.abs(dx);
+ const moving=!!a.to&&a.t0!==undefined&&a.t1!==undefined&&
+  t>=a.t0&&t<=a.t1&&distance>0;
 
- if(moving){
-  u.body.position.y+=Math.abs(Math.sin(phase))*.09;
-  u.legs[0].rotation.x=Math.sin(phase)*.65;
-  u.legs[1].rotation.x=Math.sin(phase+Math.PI)*.65;
-  u.arms[0].rotation.x=Math.sin(phase+Math.PI)*.45;
-  u.arms[1].rotation.x=Math.sin(phase)*.45;
- }else{
-  u.legs.forEach(l=>l.rotation.x=0);
-  u.arms.forEach((arm,i)=>arm.rotation.x=Math.sin(t*1.8+i)*.035);
- }
+ // A distance-based gait phase avoids arbitrary fast leg cycling.
+ const travelDistance=distance*raw;
+ const stridePhase=(travelDistance/100)*Math.PI*2;
+ const gaitWeight=moving?Math.sin(Math.PI*raw):0;
+ const stepA=Math.sin(stridePhase);
+ const stepB=Math.sin(stridePhase+Math.PI);
+ const liftA=Math.max(0,Math.sin(stridePhase));
+ const liftB=Math.max(0,Math.sin(stridePhase+Math.PI));
 
- // Kneeling pose
- if(a.kneel){
-  u.body.rotation.z=-.38*a.kneel;
-  u.body.position.y-=.35*a.kneel;
-  u.legs[0].rotation.x=-.9*a.kneel;
-  u.legs[1].rotation.x=.7*a.kneel;
- }
+ // Breathing and subtle idle weight shifts.
+ const idle=moving?0:1;
+ const breath=Math.sin(t*2.1)*.025*idle;
+ const weightShift=Math.sin(t*1.15)*.025*idle;
+ u.body.position.y=breath;
+ u.body.position.x=weightShift;
+ u.body.rotation.z=Math.sin(t*1.1)*.018*idle;
 
- // Hand gesture / arm elevation
+ // Walking: opposite arm/leg movement and soft foot lift.
+ u.legs[0].rotation.x=stepA*.48*gaitWeight;
+ u.legs[1].rotation.x=stepB*.48*gaitWeight;
+ u.legs[0].position.y=.85+liftA*.10*gaitWeight;
+ u.legs[1].position.y=.85+liftB*.10*gaitWeight;
+
+ u.arms[0].rotation.x=-stepB*.30*gaitWeight;
+ u.arms[1].rotation.x=-stepA*.30*gaitWeight;
+
+ // Torso counter-rotation and head stabilization.
+ u.body.rotation.y=Math.sin(stridePhase)*.035*gaitWeight;
+ u.head.rotation.y=Math.sin(t*1.3)*.045+
+  (moving?Math.sin(stridePhase)*.035:0);
+ u.head.rotation.z=Math.sin(t*1.7)*.025;
+
+ // Kneeling pose.
+ const kneel=THREE.MathUtils.clamp(a.kneel||0,0,1);
+ u.body.rotation.z-=.38*kneel;
+ u.body.position.y-=.35*kneel;
+ u.legs[0].rotation.x=THREE.MathUtils.lerp(u.legs[0].rotation.x,-.9,kneel);
+ u.legs[1].rotation.x=THREE.MathUtils.lerp(u.legs[1].rotation.x,.7,kneel);
+
+ // Existing arm gesture support.
  if(a.aF!==undefined){
-  u.arms[1].rotation.x=Math.sin(t*2)*.08;
   u.arms[1].rotation.z=-Math.min(1.2,Math.abs(a.aF)*.35);
+ }else{
+  u.arms[1].rotation.z=0;
  }
 
- u.head.rotation.y=Math.sin(t*1.4)*.08;
- u.head.rotation.z=Math.sin(t*1.9)*.035;
-
- const blink=Math.pow(Math.max(0,Math.cos(t*2.1+Object.keys(characters).indexOf(a.id)*2)),50);
+ // Facial expression and blinking.
+ const blink=Math.pow(Math.max(0,Math.cos(
+  t*2.1+Object.keys(characters).indexOf(a.id)*2
+ )),50);
  u.eyes.forEach(e=>e.scale.y=1-blink*.92);
 
  const face=a.expression||a.face||'neutral';
@@ -288,10 +314,13 @@ function updateActor(ch,a,t){
    face==='sad'?(i===0?.3:-.3):0;
  });
 
+ // Mouth movement follows the existing dialogue timeline.
  const speaking=(TL.lines||[]).some(l=>
   l.who===u.data.who&&t>=l.t&&t<=l.max
  );
- u.mouth.scale.y=speaking?.035+Math.abs(Math.sin(t*17))*.11:.035;
+ u.mouth.scale.y=speaking
+  ?.035+Math.abs(Math.sin(t*17))*.11
+  :.035;
 }
 
 function updateCamera(sc,t){
@@ -350,10 +379,6 @@ function updateEnvironment(sc,t){
  if(sc.hill2)hills[1].material.color.set(sc.hill2);
  ground.material.color.set(sc.ground||'#52634b');
 
- clouds.forEach(c=>c.visible=!night);
- fogLayer.visible=sc.fx==='fog';
- particles.visible=['snow','dust'].includes(sc.fx);
-
  particleMeshes.forEach((p,i)=>{
   const speed=p.userData.speed;
   p.position.y-=speed*.018;
@@ -363,11 +388,14 @@ function updateEnvironment(sc,t){
   else p.material.color.set('#c9ad86');
  });
 
+ fogLayer.visible=sc.fx==='fog';
+ particles.visible=['snow','dust'].includes(sc.fx);
+
  fogLayer.children.forEach((f,i)=>{
   f.position.x+=Math.sin(t*.2+i)*.001;
  });
-
  clouds.forEach((c,i)=>{
+  c.visible=!night;
   c.position.x+=Math.sin(t*.15+i)*.0008;
  });
 }
