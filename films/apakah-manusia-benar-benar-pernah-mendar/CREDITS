@@ -1,0 +1,4 @@
+Narasi: audio manual (vo/narration.wav) yang disediakan pembuat video.
+Musik dan efek suara: asli, disintesis dengan numpy/scipy di tools.py (tanpa sampel pihak ketiga).
+Gambar: model 3D kartun dibuat dengan kode (Three.js, MeshToonMaterial + outline). Karakter pembawa acara mengikuti gambar referensi dari pembuat video.
+Fakta: misi Apollo 11, 12, 14, 15, 16, 17 (1969-1972); 382 kg sampel batuan; reflektor laser Apollo; foto orbit LRO NASA.
