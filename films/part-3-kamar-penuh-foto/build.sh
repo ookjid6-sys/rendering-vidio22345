@@ -2,7 +2,6 @@
 set -e
 
 # LEMO OPUSCAR — MANUAL VOICE + 3D CARTOON
-# Audio (cues + mix) memakai tools.py resmi dari films/test (hanya dibaca, tidak diubah).
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 LIB=${LIB:-$(cd "$HERE/../.." && pwd)}
@@ -10,7 +9,6 @@ export LIB
 
 PY="$LIB/.venv/bin/python"
 [ -x "$PY" ] || PY=python3
-TOOLS="$LIB/films/test/tools.py"
 
 OUT="$HERE/out"
 mkdir -p "$OUT" "$HERE/vo" "$HERE/music"
@@ -62,10 +60,10 @@ for p in glob.glob(os.path.join(sys.argv[1], "*.wav")):
 PY
 
 echo "=== GENERATING AUDIO CUES ==="
-"$PY" "$TOOLS" cues "$HERE"
+"$PY" "$HERE/tools.py" cues "$HERE"
 
 echo "=== MIXING VOICE, MUSIC AND SFX ==="
-"$PY" "$TOOLS" mix "$HERE"
+"$PY" "$HERE/tools.py" mix "$HERE"
 
 echo "=== RENDERING VIDEO ==="
 node core/render/video.mjs "$HERE" \
