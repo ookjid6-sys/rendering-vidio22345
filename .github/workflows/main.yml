@@ -53,14 +53,13 @@ jobs:
           sudo apt-get install -y xz-utils curl
           mkdir -p "$HOME/ffmpeg"
           cd "$HOME/ffmpeg"
-
-                  run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          curl -fsSL -o ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
+          tar -xJf ffmpeg.tar.xz --strip-components=1
+          echo "$HOME/ffmpeg" >> "$GITHUB_PATH"
 
       - name: Verify FFmpeg
         run: |
-          ffmpeg -version
+          ffmpeg -version | head -1
           ffmpeg -version | head -1 | grep -E 'version [7-9]\.'
 
       - name: Download Lemo Opuscar
