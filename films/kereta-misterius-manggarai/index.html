@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><style>
+*{margin:0;padding:0;box-sizing:border-box}body{overflow:hidden;background:#000;font-family:Arial,sans-serif}
+canvas{display:block}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,#000d 100%)}
+#tag{position:absolute;left:7vw;top:9vh;color:#fff;font-size:3.8vw;font-weight:700;letter-spacing:.4vw;border-left:1.2vw solid #d83a2e;padding-left:2.5vw;text-shadow:0 0 2vw #000}
+#sub{position:absolute;left:7vw;right:7vw;bottom:19vh;text-align:center;color:#fff;font-size:6.2vw;font-weight:900;line-height:1.3;text-shadow:0 0 2vw #000,0 .6vw 1vw #000}
+#fade{position:absolute;inset:0;background:#000}
+</style></head><body>
+<div id="vig"></div><div id="fade"></div><div id="tag"></div><div id="sub"></div>
+<script src="timing.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const DUR=window.DUR||114,VOD=window.VOD||112.8,SIL=window.SIL||[];
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color('#0a0f22');S.fog=new THREE.Fog('#0a0f22',16,48);
+const cam=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);
+const hemi=new THREE.HemisphereLight('#a8bcff','#2a1c24',1.5);S.add(hemi);
+const sun=new THREE.DirectionalLight('#ffe0b8',1.6);sun.position.set(4,8,9);S.add(sun);
+const grad=new THREE.DataTexture(new Uint8Array([80,160,255]),3,1,THREE.RedFormat);grad.needsUpdate=true;
+const mats={},M=c=>mats[c]||(mats[c]=new THREE.MeshToonMaterial({color:c,gradientMap:grad}));
+const B=c=>new THREE.MeshBasicMaterial({color:c});
+function add(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,typeof m=='string'?M(m):m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o}
+const box=new THREE.BoxGeometry(1,1,1),ball=new THREE.SphereGeometry(1,20,14),cap=new THREE.CapsuleGeometry(1,2,4,10),cyl=new THREE.CylinderGeometry(1,1,1,20);
+const G=()=>{const g=new THREE.Group();S.add(g);return g};
+function person(p,x,z,coat,hat,pale){
+ const g=new THREE.Group();g.position.set(x,0,z);p.add(g);const skin=pale?'#b9c4c0':'#f0b58c';
+ for(const s of [-1,1]){add(g,cap,'#25243a',s*.24,.5,0,.17,.25,.17);add(g,cap,coat,s*.58,1.5,0,.14,.3,.14).rotation.z=s*.2}
+ add(g,cap,coat,0,1.55,0,.47,.34,.36);
+ const h=new THREE.Group();h.position.y=2.7;g.add(h);add(h,ball,skin,0,0,0,.58,.6,.52);
+ if(hat){add(h,cyl,hat,0,.4,0,.72,.08,.72);add(h,cyl,hat,0,.62,0,.45,.38,.45)}else add(h,ball,'#241a1e',0,.27,-.08,.63,.44,.58);
+ const eyes=[];for(const s of [-1,1]){eyes.push(add(h,ball,B('#fff'),s*.2,0,.46,.14,.16,.08));add(h,ball,B('#111'),s*.2,0,.54,.055,.07,.03)}
+ add(h,ball,B('#5a2630'),0,-.28,.48,.12,.04,.04);g.userData={h,eyes};return g}
+// 1: rel & kereta malam
+const A=G();add(A,box,'#171a2b',0,-.3,0,60,.4,60);
+for(const x of [-1.2,1.2])add(A,box,'#9aa3b8',x,0,0,.14,.18,60);
+for(let z=-30;z<20;z+=1.2)add(A,box,'#4a3428',0,-.08,z,3.6,.1,.4);
+function train(p){const t=new THREE.Group();p.add(t);
+ for(let i=0;i<4;i++){const c=new THREE.Group();c.position.z=-i*7.2;t.add(c);add(c,box,'#6e2f2a',0,2,0,3.2,3,6.8);add(c,box,'#d8c28a',0,1.35,0,3.24,.18,6.82);add(c,box,'#2b2530',0,3.65,0,3,.35,6.6);
+  for(let k=-2;k<=2;k++)for(const s of [-1,1])add(c,box,B('#ffd98a'),s*1.62,2.5,k*1.2,.04,.9,.8);
+  for(const z of [-2.4,2.4])for(const s of [-1,1])add(c,cyl,'#111118',s*1.2,.5,z,.5,.3,.5).rotation.z=Math.PI/2}
+ add(t,box,B('#cfe6ff'),0,2.7,3.42,1.8,.9,.05);for(const s of [-1,1])add(t,ball,B('#fff6c8'),s*1,1.2,3.45,.28,.28,.12);return t}
+const trainA=train(A);
+add(A,ball,B('#e8e4c8'),-7,15,-26,2,2,2);
+for(let i=0;i<24;i++){const s=i%2?1:-1,z=-34+i*1.9,h=2+(i*7%5);add(A,box,'#10142a',s*(8+i%3*2),h/2,z,2.4,h,1.6)}
+// 2: dalam gerbong
+const K=G();add(K,box,'#4a3430',0,-.2,-4,9,.4,18);add(K,box,'#5c6b58',0,5.8,-4,9,.3,18);add(K,box,'#6e5a44',0,3,-11,9,6,.3);
+add(K,box,'#332622',0,2.5,-10.8,2.4,4.6,.1);
+const wins=[];
+for(const s of [-1,1]){add(K,box,'#7b6248',s*4.5,3,-4,.3,6,18);add(K,box,'#3f5a46',s*3.5,.8,-4,1.3,.6,15);add(K,box,'#3f5a46',s*4.2,1.7,-4,.3,1.6,15);
+ for(let i=0;i<5;i++){add(K,box,B('#0b1030'),s*4.32,3.6,1-i*2.7,.05,1.7,1.9);wins.push(add(K,box,B('#ffd27a'),s*4.28,3.6,1-i*2.7,.05,.12,.3))}}
+const lamps=[0,-4,-8].map(z=>add(K,ball,B('#fff0b0'),0,5.5,z,.35,.2,.35));
+const others=[[-3,-1,'#6b5a42','#2c2420'],[3,-2.5,'#4d5a6b','#d8d0b8'],[-3,-4.5,'#77483c','#3a2c24'],[3,-6,'#5b6048','#222222'],[-3,-8,'#585060','#cbbf9c']].map(a=>person(K,a[0],a[1],a[2],a[3],true));
+const heroK=person(K,0,1.5,'#d8602f');
+// 3: stasiun tempo dulu
+const T=G();add(T,box,'#8a765a',0,-.2,0,30,.4,26);add(T,box,'#d6bd8c',0,3.5,-8,16,7,1);add(T,box,'#8e3f2c',0,7.4,-7.6,17,.9,2.4);
+for(let x=-6;x<=6;x+=3){add(T,box,'#4a3022',x,2,-7.4,1.6,3.6,.2);add(T,cyl,'#4a3022',x,3.8,-7.4,.8,.2,.8).rotation.x=Math.PI/2}
+for(const x of [-5,5]){add(T,cyl,'#2e4438',x,3,-3,.16,6,.16);add(T,ball,B('#ffcf70'),x,6,-3,.4,.45,.4)}
+const c=document.createElement('canvas');c.width=1024;c.height=160;let q=c.getContext('2d');q.fillStyle='#20372c';q.fillRect(0,0,1024,160);q.fillStyle='#f1e2b8';q.font='bold 88px serif';q.textAlign='center';q.fillText('MANGGARAI',512,112);
+add(T,new THREE.PlaneGeometry(7,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}),0,5.6,-7.4);
+const car=new THREE.Group();T.add(car);add(car,box,'#243a34',0,1,0,3,.9,1.6);add(car,box,'#243a34',-.3,1.9,0,1.7,1,1.5);add(car,box,B('#f5d99a'),-.3,2,.77,1.3,.6,.02);
+for(const x of [-1,1])add(car,cyl,'#15151a',x,.5,.8,.5,.25,.5).rotation.x=Math.PI/2;car.position.z=-4.5;
+const walk=[['#7a6a50','#2c2420',-3.5,-2],['#556070','#e0d6bc',3.6,-1],['#6a4436','#33261e',-4.5,-5],['#4f5844','#222222',4,-5.5]].map(a=>person(T,a[2],a[3],a[0],a[1],true));
+const heroT=person(T,0,1.5,'#d8602f');
+// 4: koran 1953
+const N=G();add(N,box,'#3a2418',0,0,-1,20,26,.4);
+const n=document.createElement('canvas');n.width=800;n.height=1060;q=n.getContext('2d');q.fillStyle='#d9c9a0';q.fillRect(0,0,800,1060);q.fillStyle='#2a2118';q.textAlign='center';q.font='bold 96px serif';q.fillText('SURAT KABAR',400,120);q.fillRect(40,150,720,8);q.font='bold 46px serif';q.fillText('JAKARTA',400,215);q.font='bold 230px serif';q.fillStyle='#8c1d14';q.fillText('1953',400,450);q.fillStyle='#2a2118';q.fillRect(40,500,720,6);q.fillStyle='#8a7c60';q.fillRect(60,540,320,230);
+for(let i=0;i<22;i++){const y=545+i*22;if(i<11)q.fillRect(420,y,320,9);else q.fillRect(60,y+10,i%5?680:460,9)}
+const paper=add(N,new THREE.PlaneGeometry(5.4,7.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(n)}),0,0,0);
+// narasi & sinkronisasi ke jeda suara
+const X=['Pernah membayangkan naik kereta biasa, tapi turun di zaman yang berbeda?','Ada sebuah kisah misterius yang konon pernah terjadi di Stasiun Manggarai, Jakarta.','Diceritakan, seorang pemuda sedang melakukan perjalanan menggunakan kereta pada malam hari.','Awalnya, semuanya terasa normal.','Namun, ada sesuatu yang aneh dengan para penumpang di dalam gerbong.','Mereka terlihat seperti orang-orang dari zaman puluhan tahun lalu.','Pemuda itu mulai merasa tidak nyaman.','Ketika kereta akhirnya berhenti, dia segera turun.','Tapi begitu melihat keadaan di sekitarnya, dia menyadari ada sesuatu yang tidak beres.','Suasana stasiun terasa sangat berbeda.','Bangunan, kendaraan, bahkan pakaian orang-orang di sekitarnya terlihat seperti berasal dari masa lalu.','Yang lebih mengejutkan, pemuda itu konon menemukan sebuah koran dengan tanggal terbit tahun 1953.','Dia tidak mengerti bagaimana mungkin dirinya bisa berada di tempat seperti itu.','Beberapa saat kemudian, dia kembali menemukan kereta dan berusaha pulang.','Namun, sejak kejadian itu, cerita tentang kereta misterius yang melintasi Manggarai mulai menyebar.','Benarkah kereta tersebut membawa penumpangnya melintasi waktu?','Atau sebenarnya ada penjelasan lain di balik kisah ini?','Sampai sekarang, cerita tersebut tetap menjadi salah satu legenda misterius yang dikaitkan dengan Stasiun Manggarai.'];
+const total=X.join('').length,T0=[0];let acc=0;
+for(let i=1;i<X.length;i++){acc+=X[i-1].length;const prev=T0[i-1],g=prev+(VOD-prev)*X[i-1].length/(total-acc+X[i-1].length);
+ let best=null;for(const e of SIL)if(e>prev+1&&Math.abs(e-g)<2.2&&(best===null||Math.abs(e-g)<Math.abs(best-g)))best=e;T0.push(best===null?g:best)}
+T0.push(DUR);
+const subs=[];X.forEach((s,i)=>{const w=s.split(' '),k=Math.ceil(w.length/7),m=Math.ceil(w.length/k),end=i<17?T0[i+1]:VOD;let t=T0[i];for(let j=0;j<w.length;j+=m){const part=w.slice(j,j+m).join(' ');subs.push([t,part]);t+=(end-T0[i])*(part.length+1)/(s.length+1)}});
+const scene=[A,A,K,K,K,K,K,T,T,T,T,N,T,A,A,A,A,A];
+const cl=v=>Math.max(0,Math.min(1,v)),L=THREE.MathUtils.lerp,$=i=>document.getElementById(i);
+function render(t){
+ let i=0;while(i<17&&t>=T0[i+1])i++;
+ const g=scene[i],d=t-T0[i],p=cl(d/(T0[i+1]-T0[i])),v=i%2;
+ for(const o of [A,K,T,N])o.visible=o===g;
+ hemi.intensity=g===N?2:g===K&&i>3?1+(Math.sin(t*23)>.75?-.6:0):1.4;
+ hemi.color.set(g===T?'#ffd9a0':'#a8bcff');S.background.set(g===T?'#2a1d1c':'#0a0f22');S.fog.color.copy(S.background);
+ if(g===A){trainA.position.z=(i>=14?((t*9)%60)-24:((t*5)%34)-24);
+  if(i===0||i===13){cam.position.set(L(7,5,p),L(3,4,p),L(16,12,p));cam.lookAt(0,2,-3)}
+  else if(v){cam.position.set(L(-9,-7,p),6,L(8,14,p));cam.lookAt(0,2,-6)}
+  else{cam.position.set(L(2.5,1.5,p),1.2,L(15,19,p));cam.lookAt(0,2.5,0)}}
+ if(g===K){const sway=Math.sin(t*5)*.015;heroK.position.y=Math.abs(sway);
+  wins.forEach((w,k)=>w.position.z=1-(k%5)*2.7+((t*7+k)%1.6)-.8);
+  lamps.forEach((l,k)=>l.visible=!(i>3&&Math.sin(t*19+k)>.8));
+  const scared=i>=4;heroK.userData.eyes.forEach(e=>e.scale.y=scared?.23:(t%3<.12?.02:.16));
+  heroK.userData.h.rotation.y=scared&&i!==6?Math.sin(t*1.3)*.7:0;
+  others.forEach(o=>{o.userData.h.rotation.y=i>=4?Math.atan2(-o.position.x,1.5-o.position.z)*(i===4?p:1):0});
+  if(i===4||i===5){const o=i===4?others[1]:others[0];cam.position.set(o.position.x*.15,3.1,o.position.z+L(6.5,4.8,p));cam.lookAt(o.position.x*.8,2.4,o.position.z)}
+  else if(i===6){cam.position.set(0,2.9,L(6.5,4.6,p));cam.lookAt(0,2.5,1.5)}
+  else{cam.position.set(L(1,-.5,p),3.8,L(10,8,p));cam.lookAt(0,2.2,-2)}
+  cam.position.x+=sway*3}
+ if(g===T){car.position.x=((t*1.4)%26)-13;
+  walk.forEach((w,k)=>{w.position.x=[-3.5,3.6,-4.5,4][k]+Math.sin(t*.4+k*2)*1.2;w.position.y=Math.abs(Math.sin(t*3+k))*.08;w.userData.h.rotation.y=i===12?-w.position.x*.2:0});
+  heroT.position.z=i===7?L(-2,1.5,p):1.5;heroT.userData.h.rotation.y=i>=8?Math.sin(t*1.4)*.9:0;
+  heroT.userData.eyes.forEach(e=>e.scale.y=i>=8?.23:.16);
+  if(i===10){cam.position.set(L(-7,7,p),5,13);cam.lookAt(L(-2,2,p),2.8,-5)}
+  else if(i===8||i===12){cam.position.set(0,3.2,L(8,5.5,p));cam.lookAt(0,2.7,1)}
+  else{cam.position.set(L(2,0,p),L(5,4,p),L(15,12,p));cam.lookAt(0,3,-3)}}
+ if(g===N){paper.rotation.set(-.15,Math.sin(d*.6)*.12,L(-.12,.04,p));cam.position.set(0,L(0,.6,p),L(15,9.5,p));cam.lookAt(0,L(0,.6,p),0)}
+ const s=t<VOD+.3?subs.filter(a=>a[0]<=t).pop():null;$('sub').textContent=s?s[1]:'';
+ $('tag').textContent=i===1?'STASIUN MANGGARAI, JAKARTA':i===11?'KONON: KORAN TAHUN 1953':'LEGENDA URBAN';
+ $('fade').style.opacity=Math.max(i>0&&scene[i-1]!==g?1-cl(d/.5):0,1-cl(t/.8),cl((t-DUR+1)/1));
+ R.render(S,cam);
+}
+window.DUR=DUR;window.EV=[];window.render=render;render(0);window.READY=true;
+</script></body></html>
