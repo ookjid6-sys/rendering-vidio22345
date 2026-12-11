@@ -4,14 +4,13 @@
 canvas{display:block}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,#000d 100%)}
 #tag{position:absolute;left:7vw;top:9vh;color:#fff;font-size:3.8vw;font-weight:700;letter-spacing:.4vw;border-left:1.2vw solid #d83a2e;padding-left:2.5vw;text-shadow:0 0 2vw #000}
-#sub{position:absolute;left:7vw;right:7vw;bottom:19vh;text-align:center;color:#fff;font-size:6.2vw;font-weight:900;line-height:1.3;text-shadow:0 0 2vw #000,0 .6vw 1vw #000}
 #fade{position:absolute;inset:0;background:#000}
 </style></head><body>
-<div id="vig"></div><div id="fade"></div><div id="tag"></div><div id="sub"></div>
+<div id="vig"></div><div id="fade"></div><div id="tag"></div>
 <script src="timing.js"></script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-const DUR=window.DUR||114,VOD=window.VOD||112.8,SIL=window.SIL||[];
+const DUR=window.DUR||95,VOD=window.VOD||94,SIL=window.SIL||[];
 const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#0a0f22');S.fog=new THREE.Fog('#0a0f22',16,48);
 const cam=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,100);
@@ -67,13 +66,12 @@ const N=G();add(N,box,'#3a2418',0,0,-1,20,26,.4);
 const n=document.createElement('canvas');n.width=800;n.height=1060;q=n.getContext('2d');q.fillStyle='#d9c9a0';q.fillRect(0,0,800,1060);q.fillStyle='#2a2118';q.textAlign='center';q.font='bold 96px serif';q.fillText('SURAT KABAR',400,120);q.fillRect(40,150,720,8);q.font='bold 46px serif';q.fillText('JAKARTA',400,215);q.font='bold 230px serif';q.fillStyle='#8c1d14';q.fillText('1953',400,450);q.fillStyle='#2a2118';q.fillRect(40,500,720,6);q.fillStyle='#8a7c60';q.fillRect(60,540,320,230);
 for(let i=0;i<22;i++){const y=545+i*22;if(i<11)q.fillRect(420,y,320,9);else q.fillRect(60,y+10,i%5?680:460,9)}
 const paper=add(N,new THREE.PlaneGeometry(5.4,7.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(n)}),0,0,0);
-// narasi & sinkronisasi ke jeda suara
-const X=['Pernah membayangkan naik kereta biasa, tapi turun di zaman yang berbeda?','Ada sebuah kisah misterius yang konon pernah terjadi di Stasiun Manggarai, Jakarta.','Diceritakan, seorang pemuda sedang melakukan perjalanan menggunakan kereta pada malam hari.','Awalnya, semuanya terasa normal.','Namun, ada sesuatu yang aneh dengan para penumpang di dalam gerbong.','Mereka terlihat seperti orang-orang dari zaman puluhan tahun lalu.','Pemuda itu mulai merasa tidak nyaman.','Ketika kereta akhirnya berhenti, dia segera turun.','Tapi begitu melihat keadaan di sekitarnya, dia menyadari ada sesuatu yang tidak beres.','Suasana stasiun terasa sangat berbeda.','Bangunan, kendaraan, bahkan pakaian orang-orang di sekitarnya terlihat seperti berasal dari masa lalu.','Yang lebih mengejutkan, pemuda itu konon menemukan sebuah koran dengan tanggal terbit tahun 1953.','Dia tidak mengerti bagaimana mungkin dirinya bisa berada di tempat seperti itu.','Beberapa saat kemudian, dia kembali menemukan kereta dan berusaha pulang.','Namun, sejak kejadian itu, cerita tentang kereta misterius yang melintasi Manggarai mulai menyebar.','Benarkah kereta tersebut membawa penumpangnya melintasi waktu?','Atau sebenarnya ada penjelasan lain di balik kisah ini?','Sampai sekarang, cerita tersebut tetap menjadi salah satu legenda misterius yang dikaitkan dengan Stasiun Manggarai.'];
+// narasi & sinkronisasi ke jeda suara (teks hanya untuk timing)
+const X=['Pernah membayangkan naik kereta biasa, tapi turun di zaman yang berbeda?','Ada sebuah kisah misterius yang konon pernah terjadi di Stasiun Manggarai, Jakarta.','Diceritakan, seorang pemuda sedang melakukan perjalanan menggunakan kereta pada malam hari.','Awalnya, semuanya terasa normal.','Namun, ada sesuatu yang aneh dengan para penumpang di dalam gerbong.','Mereka terlihat seperti orang-orang dari zaman puluhan tahun lalu.','Pemuda itu mulai merasa tidak nyaman.','Ketika kereta akhirnya berhenti, dia segera turun.','Tapi begitu melihat keadaan di sekitarnya, dia menyadari ada sesuatu yang tidak beres.','Suasana stasiun terasa sangat berbeda.','Bangunan, kendaraan, bahkan pakaian orang-orang di sekitarnya terlihat seperti berasal dari masa lalu.','Yang lebih mengejutkan, pemuda itu konon menemukan sebuah koran dengan tanggal terbit tahun seribu sembilan ratus lima puluh tiga.','Dia tidak mengerti bagaimana mungkin dirinya bisa berada di tempat seperti itu.','Beberapa saat kemudian, dia kembali menemukan kereta dan berusaha pulang.','Namun, sejak kejadian itu, cerita tentang kereta misterius yang melintasi Manggarai mulai menyebar.','Benarkah kereta tersebut membawa penumpangnya melintasi waktu?','Atau sebenarnya ada penjelasan lain di balik kisah ini?','Sampai sekarang, cerita tersebut tetap menjadi salah satu legenda misterius yang dikaitkan dengan Stasiun Manggarai.'];
 const total=X.join('').length,T0=[0];let acc=0;
 for(let i=1;i<X.length;i++){acc+=X[i-1].length;const prev=T0[i-1],g=prev+(VOD-prev)*X[i-1].length/(total-acc+X[i-1].length);
- let best=null;for(const e of SIL)if(e>prev+1&&Math.abs(e-g)<2.2&&(best===null||Math.abs(e-g)<Math.abs(best-g)))best=e;T0.push(best===null?g:best)}
+ let best=null;for(const e of SIL)if(e>prev+1&&Math.abs(e-g)<1.8&&(best===null||Math.abs(e-g)<Math.abs(best-g)))best=e;T0.push(best===null?g:best-.12)}
 T0.push(DUR);
-const subs=[];X.forEach((s,i)=>{const w=s.split(' '),k=Math.ceil(w.length/7),m=Math.ceil(w.length/k),end=i<17?T0[i+1]:VOD;let t=T0[i];for(let j=0;j<w.length;j+=m){const part=w.slice(j,j+m).join(' ');subs.push([t,part]);t+=(end-T0[i])*(part.length+1)/(s.length+1)}});
 const scene=[A,A,K,K,K,K,K,T,T,T,T,N,T,A,A,A,A,A];
 const cl=v=>Math.max(0,Math.min(1,v)),L=THREE.MathUtils.lerp,$=i=>document.getElementById(i);
 function render(t){
@@ -104,9 +102,8 @@ function render(t){
   else if(i===8||i===12){cam.position.set(0,3.2,L(8,5.5,p));cam.lookAt(0,2.7,1)}
   else{cam.position.set(L(2,0,p),L(5,4,p),L(15,12,p));cam.lookAt(0,3,-3)}}
  if(g===N){paper.rotation.set(-.15,Math.sin(d*.6)*.12,L(-.12,.04,p));cam.position.set(0,L(0,.6,p),L(15,9.5,p));cam.lookAt(0,L(0,.6,p),0)}
- const s=t<VOD+.3?subs.filter(a=>a[0]<=t).pop():null;$('sub').textContent=s?s[1]:'';
  $('tag').textContent=i===1?'STASIUN MANGGARAI, JAKARTA':i===11?'KONON: KORAN TAHUN 1953':'LEGENDA URBAN';
- $('fade').style.opacity=Math.max(i>0&&scene[i-1]!==g?1-cl(d/.5):0,1-cl(t/.8),cl((t-DUR+1)/1));
+ $('fade').style.opacity=Math.max(i>0&&scene[i-1]!==g?1-cl(d/.4):0,1-cl(t/.8),cl((t-DUR+1)/1));
  R.render(S,cam);
 }
 window.DUR=DUR;window.EV=[];window.render=render;render(0);window.READY=true;
