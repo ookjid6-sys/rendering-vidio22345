@@ -54,14 +54,9 @@ jobs:
           mkdir -p "$HOME/ffmpeg"
           cd "$HOME/ffmpeg"
 
-          curl -L \
-            https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
-            -o ffmpeg.tar.xz
-
-          tar -xf ffmpeg.tar.xz
-
-          FFMPEG_BIN=$(find "$HOME/ffmpeg" -type f -name ffmpeg | head -1)
-          echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
+                  run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
 
       - name: Verify FFmpeg
         run: |
